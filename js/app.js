@@ -2270,6 +2270,113 @@
   }
   const formulaHtml = nombre => String(nombre).split(' \u2013 ').map(cifraHtml).join(' <span class="une">\u2013</span> ');
 
+  /* ---------- \u00abVER POR QU\u00c9\u00bb (Diego, 12/12/2026) ----------
+     Hasta hoy el bot\u00f3n solo escrib\u00eda \u00abFunciones: T \u2013 D \u2013 T\u00bb, que no explica nada. Lo que
+     Diego pidi\u00f3 es que la f\u00f3rmula SUENE, se VEA escrita y se diga en qu\u00e9 fall\u00f3. Las tres
+     cosas existen ya en la aplicaci\u00f3n y no se vuelven a programar aqu\u00ed:
+
+       \u00b7 el prototipo de la f\u00f3rmula \u2014las cuatro voces ya realizadas, con su partitura y su
+         sonido\u2014 vive en `prototipos.json` y lo sirve `estructuras.js`, que es el mismo
+         cuadro de estructuras que abren desde el ejercicio y que tienen impreso en el
+         cuaderno. Se busca por la sucesi\u00f3n de grados y cifras en crudo;
+       \u00b7 el nombre de la t\u00e9cnica y su explicaci\u00f3n los da `Tecnicas.detectar`, con las
+         palabras que escribi\u00f3 Diego (prolongaci\u00f3n, marco, cadencia\u2026);
+       \u00b7 en qu\u00e9 fall\u00f3 sale del registro de la pr\u00e1ctica, acorde a acorde.
+
+     Se pinta al pulsar, no antes: as\u00ed la p\u00e1gina no carga el archivo de prototipos a menos
+     que alguien quiera leer una explicaci\u00f3n. */
+  let formulasInforme = [];
+
+  const NOMBRE_FALLO = {
+    cifrado: 'el cifrado',
+    fundamental: 'el grado de la fundamental',
+    'funci\u00f3n': 'la funci\u00f3n tonal',
+    enlace: 'el enlace de las voces'
+  };
+
+  function dondeFalla(f) {
+    const malos = (f.acordes || []).filter(a => a.fallos).sort((a, b) => b.fallos - a.fallos);
+    if (!malos.length) return '';
+    const a = malos[0];
+    const tipos = Object.keys(a.tipos || {}).sort((x, y) => a.tipos[y] - a.tipos[x])
+      .map(t => NOMBRE_FALLO[t] || t);
+    let t = 'Donde m\u00e1s fallas es en el ' + cifraHtml(a.acorde) + ': '
+      + a.fallos + (a.fallos === 1 ? ' vez' : ' veces');
+    if (tipos.length) t += ', y casi siempre ' + (tipos.length > 1 ? tipos.slice(0, 2).join(' y ') : tipos[0]);
+    return '<p class="porque-fallo">' + t + '.</p>';
+  }
+
+  function explicacion(f, proto, modo, exacto) {
+    let exp = '';
+    try {
+      const ton = proto ? proto.ton : { tonica: 'C', modo: modo };
+      const acs = (f.acordes || []).map(a => ({
+        romano: a.romano, cifra: a.cifra, funcion: a.funcion, ton: ton
+      }));
+      const tramos = Tecnicas.detectar(acs, {
+        ton: ton,
+        bajos: proto ? proto.bajos : null,     // el bajo decide si el marco es bordadura
+        sinCadencia: !f.final                  // una fórmula de dentro del fragmento no acaba nada
+      });
+      if (tramos && tramos.length) {
+        exp = tramos.map(x => '<b>' + x.nombre + '.</b> ' + x.porque).join(' ');
+      }
+    } catch (e) { exp = ''; }
+    if (!exp) exp = 'Funciones: <b>' + f.funciones + '</b>.';
+    /* La variante del prototipo es la letra peque\u00f1a del cuaderno \u2014\u00abel bajo hace una
+       bordadura (B): \u2462 \u2013 \u2461 \u2013 \u2462\u00bb\u2014; \u00abla menor\u00bb no es una explicaci\u00f3n, es el tono. Solo se
+       pone cuando el prototipo ES la f\u00f3rmula: si solo la contiene, esa letra peque\u00f1a habla
+       de otra cosa m\u00e1s larga y despista. */
+    if (exacto && proto && proto.variante && !/^la menor$/i.test(proto.variante)) {
+      exp += ' <span class="porque-variante">' + proto.variante + '</span>';
+    }
+    return '<p>' + exp + '</p>';
+  }
+
+  async function pintarPorque(caja, f) {
+    caja.innerHTML = '<p class="porque-espera">Un momento\u2026</p>';
+    const romanos = (f.acordes || []).map(a => a.romano);
+    const cifras = (f.acordes || []).map(a => a.cifra);
+    const modo = /m\s*$/.test(String(f.tonalidad || '')) ? 'menor' : 'mayor';
+    let hallazgo = null;
+    try {
+      if (window.Estructuras) {
+        await Estructuras.cargar();
+        // El tema sale del código de la lección: «A-7» → 7
+        const cod = String((Registro.contexto() || {}).leccion || '');
+        const tema = parseInt((cod.match(/(\d+)\s*$/) || [])[1], 10);
+        hallazgo = Estructuras.buscar(romanos, cifras, modo, isNaN(tema) ? null : tema);
+      }
+    } catch (e) { hallazgo = null; }
+    const proto = hallazgo ? hallazgo.p : null;
+    caja.innerHTML = '';
+    if (proto && !hallazgo.exacto) {
+      caja.insertAdjacentHTML('beforeend', '<p class="porque-aviso">'
+        + (hallazgo.dentro ? 'La estructura del cuaderno que llevas dentro es esta:'
+                           : 'Esta fórmula es un trozo de esta estructura del cuaderno:') + '</p>');
+    }
+    if (proto) {
+      const fila = document.createElement('div');
+      fila.className = 'porque-fila';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'boton-pequeno sonar-formula';
+      b.textContent = '\u25b6 Escuchar';
+      b.addEventListener('click', () => { try { Estructuras.tocar(proto, b); } catch (e) { /* sin sonido */ } });
+      const pent = document.createElement('div');
+      pent.className = 'porque-partitura';
+      fila.appendChild(b);
+      fila.appendChild(pent);
+      caja.appendChild(fila);
+      try {
+        const ej = Estructuras.ejercicioDe(proto);
+        Partitura.dibujar(pent, ej, Estructuras.estadoDe(proto, ej), () => {});
+      } catch (e) { pent.remove(); }
+    }
+    caja.insertAdjacentHTML('beforeend', dondeFalla(f) + explicacion(f, proto, modo, !!(hallazgo && hallazgo.exacto)));
+    caja.dataset.pintado = '1';
+  }
+
   /* EL DRAGÓN (Diego, 12/12/2026). Lo que el alumno ha venido a saber es si repite o si
      ya puede enviarla, y hasta ahora tenía que deducirlo de la nota. El dragón lo dice sin
      cifras: engorda conforme se acerca al listón y revienta al superarlo. La distancia solo
@@ -2337,12 +2444,13 @@
        eso es una de las sucesiones del tema. Dos como mucho: es lo que se puede atender al
        terminar una ficha. */
     if (fallos.length) {
+      formulasInforme = fallos;            // las necesita «Ver por qué», que se pinta al pulsar
       h += '<h3 class="res">Lo que más se te ha resistido</h3>';
       fallos.forEach((f, i) => {
         h += '<div class="formula">' + formulaHtml(f.nombre)
           + '<span class="cuantas">' + f.fallos + (f.fallos === 1 ? ' vez' : ' veces') + '</span>'
           + '<button type="button" class="boton-pequeno" data-porque="' + i + '">Ver por qu\u00e9</button></div>'
-          + '<div class="porque" id="porque-' + i + '" hidden><p>Funciones: <b>' + f.funciones + '</b>.</p></div>';
+          + '<div class="porque" id="porque-' + i + '" hidden></div>';
       });
     }
     /* Enviar exige haber terminado la práctica entera (decisión 64): así todas las
@@ -2390,10 +2498,14 @@
       try { Registro.fijarAlumno(localStorage.getItem('armonizar.alumno') || ''); } catch (e) { /* nada */ }
     }
     document.querySelectorAll('[data-porque]').forEach(b => b.addEventListener('click', () => {
-      const caja = $('#porque-' + b.getAttribute('data-porque'));
+      const k = b.getAttribute('data-porque');
+      const caja = $('#porque-' + k);
       if (!caja) return;
       caja.hidden = !caja.hidden;
       b.textContent = caja.hidden ? 'Ver por qu\u00e9' : 'Ocultar';
+      // Se pinta la primera vez que se abre; al cerrarla, el sonido se para
+      if (caja.hidden) { try { Estructuras.parar(); } catch (e) { /* nada */ } }
+      else if (!caja.dataset.pintado && formulasInforme[k]) pintarPorque(caja, formulasInforme[k]);
     }));
     if (campo) {
       try { campo.value = localStorage.getItem('armonizar.alumno') || ''; } catch (e) { /* nada */ }

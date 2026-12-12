@@ -487,6 +487,18 @@ h3.res { font-size: 1.02rem; font-weight: normal; margin: 20px 0 2px; }
 .porque { margin: 2px 0 12px; padding: 10px 14px; background: var(--acento-suave);
   border-radius: var(--radio-caja); }
 .porque p { margin: 0; font-size: .95rem; }
+/* «Ver por qué»: el prototipo de la fórmula con su botón de sonar, y debajo la explicación */
+.porque-fila { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 10px; }
+.porque-partitura { align-self: stretch; min-width: 0; }
+.porque-partitura svg { max-width: 100%; height: auto; }
+/* Mientras suena, el botón se enciende. Va con el contenedor delante porque más abajo hay
+   un `.boton-pequeno:hover` que si no gana —y dejaría letra blanca sobre fondo casi blanco
+   justo cuando el ratón está encima, que es siempre al pulsarlo—. */
+.porque .sonar-formula.sonando, .porque .sonar-formula.sonando:hover {
+  background: var(--marca); color: var(--marca-texto); border-color: var(--marca); }
+.porque-fallo { margin: 0 0 6px; }
+.porque-variante { color: var(--tinta-suave); }
+.porque-espera { color: var(--tinta-suave); }
 @media (max-width: 719px) {
   .dragon-caja img { width: 60px; height: 60px; }
   .dragon-dice { font-size: 1.02rem; }

@@ -322,8 +322,13 @@ window.Tecnicas = (function () {
     const salida = [];
     frases.forEach(f => {
       if (f.fin <= f.ini) return;
+      /* `sinCadencia` (12/12/2026): quien manda un TROZO de fragmento —el informe del final
+         de la ficha, que explica una fórmula suelta— sabe si ese trozo acababa o no la
+         pieza. Si no la acababa, su último acorde no es un final y buscarle cadencia sería
+         llamar «cadencia auténtica imperfecta» a lo que dentro del fragmento era una
+         prolongación. Sin la opción, todo sigue como estaba. */
       let cad = null;
-      try { cad = cadencia(acs, o, f.fin); } catch (e) { cad = null; }
+      if (!o.sinCadencia) { try { cad = cadencia(acs, o, f.fin); } catch (e) { cad = null; } }
       const tope = cad ? cad.desde : f.fin;
 
       /* Las prolongaciones se buscan dentro de cada TRAMO continuo: una nota sin contestar o

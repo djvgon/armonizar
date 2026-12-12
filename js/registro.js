@@ -474,17 +474,43 @@ const Registro = (() => {
     const ult = tonicas.length ? tonicas[tonicas.length - 1] : -1;
     if (!tramos.length) tramos.push(g);
     else if (ult >= 0 && ult < g.length - 1) tramos.push(g.slice(ult));
+    /* ACORDE A ACORDE, Y EN QUÉ SE FALLÓ (12/12/2026). El nombre de la fórmula —«I – V +6 –
+       I 6»— sirve para enseñarla, pero para explicarla hacen falta dos cosas más: el grado
+       y la cifra en crudo de cada acorde, con los que se busca su prototipo en
+       `prototipos.json` y se le pregunta a `Tecnicas` qué técnica es; y en cuál de los
+       acordes se falló y si fue el cifrado, la fundamental, la función o el enlace. */
     return tramos.map((t, k) => {
-      const acordes = [];
-      t.forEach(x => x.acordes.forEach(a => { if (acordes[acordes.length - 1] !== a) acordes.push(a); }));
-      // La tónica de apertura ya contó sus fallos en la fórmula anterior (salvo en la primera)
-      const cuentan = k === 0 ? t : t.slice(1);
-      let fallos = 0, notasFormula = [];
-      t.forEach(x => x.notas.forEach(n => notasFormula.push(n)));
-      cuentan.forEach(x => x.notas.forEach(n => { if (!n.bien) fallos++; }));
+      const acordes = [], detalle = [], notasFormula = [];
+      let fallos = 0;
+      t.forEach((x, gi) => {
+        // La tónica de apertura ya contó sus fallos en la fórmula anterior (salvo en la primera)
+        const cuenta = k === 0 || gi > 0;
+        x.notas.forEach(n => {
+          notasFormula.push(n);
+          if (acordes[acordes.length - 1] !== n.acorde) {
+            acordes.push(n.acorde);
+            detalle.push({
+              acorde: n.acorde, romano: n.romano || '', cifra: n.cifra || '',
+              funcion: n.funcion || '', fallos: 0, tipos: {}
+            });
+          }
+          if (!n.bien && cuenta) {
+            fallos++;
+            const d = detalle[detalle.length - 1];
+            d.fallos++;
+            String(n.falla || '').split('+').forEach(f => { if (f) d.tipos[f] = (d.tipos[f] || 0) + 1; });
+          }
+        });
+      });
       return {
         nombre: acordes.join(' – '),
         funciones: t.map(x => x.funcion).join(' – '),
+        acordes: detalle,
+        // El tono en que salió, para elegir el prototipo del modo que le tocó (mayor o menor)
+        tonalidad: notasFormula.length ? (notasFormula[0].tonalidad || '') : '',
+        /* ¿Cerraba el fragmento? Solo entonces su último acorde es un final y tiene sentido
+           buscarle cadencia; por dentro, lo que hay son prolongaciones. */
+        final: notasFormula.length ? notasFormula[notasFormula.length - 1].papel === 'final' : false,
         notas: notasFormula,
         fallos
       };
@@ -500,8 +526,22 @@ const Registro = (() => {
     const m = new Map();
     Object.keys(porEj).forEach(k => {
       formulasDe(porEj[k]).forEach(f => {
-        const v = m.get(f.nombre) || { nombre: f.nombre, funciones: f.funciones, fallos: 0, veces: 0 };
+        const v = m.get(f.nombre) || {
+          nombre: f.nombre, funciones: f.funciones, tonalidad: f.tonalidad, final: f.final,
+          fallos: 0, veces: 0,
+          acordes: (f.acordes || []).map(a => ({
+            acorde: a.acorde, romano: a.romano, cifra: a.cifra, funcion: a.funcion, fallos: 0, tipos: {}
+          }))
+        };
         v.veces++; v.fallos += f.fallos;
+        /* Los fallos se suman acorde a acorde entre todas las veces que salió la fórmula:
+           así se puede decir en cuál de los tres tropieza, que es lo accionable. */
+        (f.acordes || []).forEach((a, i) => {
+          const d = v.acordes[i];
+          if (!d) return;
+          d.fallos += a.fallos;
+          Object.keys(a.tipos).forEach(t => { d.tipos[t] = (d.tipos[t] || 0) + a.tipos[t]; });
+        });
         m.set(f.nombre, v);
       });
     });

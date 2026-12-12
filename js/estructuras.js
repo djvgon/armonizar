@@ -24,10 +24,12 @@
   /* ---------- Datos ---------- */
 
   async function cargar() {
-    const base = location.href.replace(/[^/]*$/, '');
+    if (datos) return datos;                 // la página del ejercicio puede pedirlo varias veces
+    const base = location.href.split('#')[0].replace(/[^/]*$/, '');
     const r = await fetch(base + 'prototipos.json', { cache: 'no-cache' });
     if (!r.ok) throw new Error('el archivo prototipos.json no está en el servidor');
     datos = await r.json();
+    return datos;
   }
 
   /* ---------- Las estructuras en el tono del fragmento (decisión 226) ----------
@@ -500,6 +502,10 @@
   }
 
   async function arrancar() {
+    /* Este archivo lo carga también la página del ejercicio, para poder enseñar el
+       prototipo de una fórmula dentro del informe final (12/12/2026). Allí no existe el
+       cuadro de estructuras y aquí no hay nada que arrancar. */
+    if (!document.getElementById('tema')) return;
     try {
       await cargar();
     } catch (e) {
@@ -571,4 +577,66 @@
   }
 
   document.addEventListener('DOMContentLoaded', arrancar);
+
+  /* =====================================================================================
+     LO QUE SE DEJA A LA VISTA PARA LA PÁGINA DEL EJERCICIO (12/12/2026)
+
+     El informe del final de la ficha enseña, de cada fórmula fallada, el mismo prototipo
+     del cuadro de estructuras: la misma partitura y el mismo sonido que ya conocen de
+     clase. No se copia nada de esto en `app.js` a propósito —habría dos verdades sobre
+     cómo se dibuja un prototipo—: se abre la puerta y se entra por ella.
+
+     `buscar` encuentra el prototipo por la sucesión de grados y cifras en crudo, que es lo
+     que guarda el registro de la práctica. Prefiere el del modo que se le pida (el del
+     fragmento en que falló) y, si no, el primero que cuadre.
+     ===================================================================================== */
+  function buscar(romanos, cifras, modo, tema) {
+    if (!datos || !Array.isArray(romanos) || !romanos.length) return null;
+    const limpio = x => String(x == null ? '' : x).split(' = ').pop().trim();
+    const clave = (r, c) => limpio(r) + '|' + limpio(c);
+    const pedido = romanos.map((r, i) => clave(r, cifras[i]));
+    const deProto = p => (Array.isArray(p.romanos) && Array.isArray(p.cifras)
+      && p.romanos.length === p.cifras.length)
+      ? p.romanos.map((r, i) => clave(r, p.cifras[i])) : null;
+    /* ¿Está `b` dentro de `a`, seguido y sin huecos? */
+    const dentro = (a, b) => {
+      if (!b || !b.length || b.length > a.length) return false;
+      for (let i = 0; i + b.length <= a.length; i++) {
+        let ok = true;
+        for (let k = 0; k < b.length && ok; k++) if (a[i + k] !== b[k]) ok = false;
+        if (ok) return true;
+      }
+      return false;
+    };
+    const candidatos = [];
+    datos.prototipos.forEach(p => {
+      const suyo = deProto(p);
+      if (!suyo) return;
+      /* Tres maneras de encontrarlo, de mejor a peor: la misma fórmula; la fórmula del
+         cuaderno que el alumno lleva dentro de la suya (su fórmula era más larga); o la
+         del cuaderno que la contiene (la suya se quedó a medias). */
+      if (suyo.length === pedido.length && dentro(pedido, suyo)) candidatos.push({ p, rango: 0, n: suyo.length });
+      else if (dentro(pedido, suyo)) candidatos.push({ p, rango: 1, n: suyo.length });
+      else if (dentro(suyo, pedido)) candidatos.push({ p, rango: 2, n: -suyo.length });
+    });
+    if (!candidatos.length) return null;
+    /* El tema de la ficha manda: a un alumno del tema 7 no se le enseña una estructura del
+       tema 8 —con su II— porque dé la casualidad de que lleva dentro su fórmula. */
+    const suTema = x => (tema && x.p.tema === tema ? 0 : 1);
+    candidatos.sort((a, b) => suTema(a) - suTema(b) || a.rango - b.rango || b.n - a.n);
+    const mejor = candidatos[0].rango, mismoTema = suTema(candidatos[0]);
+    const iguales = candidatos.filter(x => suTema(x) === mismoTema && x.rango === mejor && x.n === candidatos[0].n);
+    const elegido = iguales.find(x => x.p.ton && x.p.ton.modo === modo) || iguales[0];
+    return { p: elegido.p, exacto: mejor === 0, dentro: mejor === 1 };
+  }
+
+  window.Estructuras = {
+    cargar,                                   // devuelve una promesa; no lanza dos veces
+    cargados: () => !!datos,
+    buscar,
+    ejercicioDe,
+    estadoDe,
+    tocar,
+    parar
+  };
 })();
