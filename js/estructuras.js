@@ -598,15 +598,15 @@
     const deProto = p => (Array.isArray(p.romanos) && Array.isArray(p.cifras)
       && p.romanos.length === p.cifras.length)
       ? p.romanos.map((r, i) => clave(r, p.cifras[i])) : null;
-    /* ¿Está `b` dentro de `a`, seguido y sin huecos? */
+    /* ¿Está `b` dentro de `a`, seguido y sin huecos? Devuelve dónde empieza, o -1. */
     const dentro = (a, b) => {
-      if (!b || !b.length || b.length > a.length) return false;
+      if (!b || !b.length || b.length > a.length) return -1;
       for (let i = 0; i + b.length <= a.length; i++) {
         let ok = true;
         for (let k = 0; k < b.length && ok; k++) if (a[i + k] !== b[k]) ok = false;
-        if (ok) return true;
+        if (ok) return i;
       }
-      return false;
+      return -1;
     };
     const candidatos = [];
     datos.prototipos.forEach(p => {
@@ -615,9 +615,13 @@
       /* Tres maneras de encontrarlo, de mejor a peor: la misma fórmula; la fórmula del
          cuaderno que el alumno lleva dentro de la suya (su fórmula era más larga); o la
          del cuaderno que la contiene (la suya se quedó a medias). */
-      if (suyo.length === pedido.length && dentro(pedido, suyo)) candidatos.push({ p, rango: 0, n: suyo.length });
-      else if (dentro(pedido, suyo)) candidatos.push({ p, rango: 1, n: suyo.length });
-      else if (dentro(suyo, pedido)) candidatos.push({ p, rango: 2, n: -suyo.length });
+      /* `salto` lleva de un acorde de la fórmula al mismo acorde del prototipo:
+         índiceEnElPrototipo = índiceEnLaFórmula + salto. */
+      const aqui = dentro(pedido, suyo);            // el prototipo, dentro de la fórmula
+      const alla = aqui >= 0 ? -1 : dentro(suyo, pedido);   // la fórmula, dentro del prototipo
+      if (aqui === 0 && suyo.length === pedido.length) candidatos.push({ p, rango: 0, n: suyo.length, salto: 0 });
+      else if (aqui >= 0) candidatos.push({ p, rango: 1, n: suyo.length, salto: -aqui });
+      else if (alla >= 0) candidatos.push({ p, rango: 2, n: -suyo.length, salto: alla });
     });
     if (!candidatos.length) return null;
     /* El tema de la ficha manda: a un alumno del tema 7 no se le enseña una estructura del
@@ -627,7 +631,7 @@
     const mejor = candidatos[0].rango, mismoTema = suTema(candidatos[0]);
     const iguales = candidatos.filter(x => suTema(x) === mismoTema && x.rango === mejor && x.n === candidatos[0].n);
     const elegido = iguales.find(x => x.p.ton && x.p.ton.modo === modo) || iguales[0];
-    return { p: elegido.p, exacto: mejor === 0, dentro: mejor === 1 };
+    return { p: elegido.p, exacto: mejor === 0, dentro: mejor === 1, salto: elegido.salto };
   }
 
   window.Estructuras = {

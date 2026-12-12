@@ -2209,19 +2209,20 @@
     const dat = datosInforme();
     const rot = (prim.leccion ? prim.leccion : 'Ficha')
       + (prim.leccionNombre ? ' \u00b7 ' + prim.leccionNombre : '');
-    let html = dat ? bloqueDragon(dat.nota, dat.liston, dat.superada, dat.falta) : '';
-    html += '<h2 class="lec">' + rot + '</h2>';
-    /* «Resultados», al principio del renglón y en pequeño (Diego, 12/12/2026): la frase de
-       arriba —«Has terminado la ficha. Este es el resultado de cada ejercicio»— decía lo
-       mismo con doce palabras más. */
-    html += '<ul class="lista-ficha"><li class="rotulo">Resultados</li>';
+    /* La cabecera entera —leyenda del dragón, lección y tonalidades— va a la derecha del
+       dragón, que hace de capitular. «Resultados», al principio del renglón y en pequeño
+       (Diego, 12/12/2026): la frase de arriba —«Has terminado la ficha. Este es el
+       resultado de cada ejercicio»— decía lo mismo con doce palabras más. */
+    let cabeza = '<h2 class="lec">' + rot + '</h2><ul class="lista-ficha"><li class="rotulo">Resultados</li>';
     f.lista.forEach((e, k) => {
       const x = m[k];
       const ok = x && x.primero !== null && x.primero !== undefined ? x.primero === x.n : (x ? x.aciertos === x.n : false);
-      html += '<li class="' + (ok ? 'ok' : 'no') + '"><span class="luz"></span>'
+      cabeza += '<li class="' + (ok ? 'ok' : 'no') + '"><span class="luz"></span>'
         + Teoria.nombreCorto(e.tonalidad) + '</li>';
     });
-    html += '</ul>';
+    cabeza += '</ul>';
+    // Sin listón configurado no hay dragón, y la cabecera va sola
+    let html = (dat ? bloqueDragon(dat.nota, dat.liston, dat.superada, dat.falta, cabeza) : '') || cabeza;
     html += bloqueInforme(dat);
     /* Un solo botón de color por pantalla: si se ha superado, el que manda es «Enviar al
        profesor», y «Otra ficha» queda en segundo plano. Si no, al revés. */
@@ -2294,10 +2295,66 @@
     enlace: 'el enlace de las voces'
   };
 
+  /* En qué acorde de la fórmula se falla más. Sirve para la frase y, sobre todo, para
+     señalarlo en la partitura, que es lo que de verdad se mira. */
+  function peorAcorde(f) {
+    let k = -1;
+    (f.acordes || []).forEach((a, i) => { if (a.fallos && (k < 0 || a.fallos > f.acordes[k].fallos)) k = i; });
+    return k;
+  }
+
+  const CORTO = { cifrado: 'el cifrado', fundamental: 'la fundamental', 'función': 'la función', enlace: 'el enlace' };
+  function queFalla(a) {
+    const tipos = Object.keys((a && a.tipos) || {}).sort((x, y) => a.tipos[y] - a.tipos[x]);
+    if (!tipos.length) return 'Aquí fallas.';
+    if (tipos.length === 1) return 'Aquí fallas ' + (CORTO[tipos[0]] || tipos[0]) + '.';
+    return 'Aquí fallas ' + (CORTO[tipos[0]] || tipos[0]) + ' y ' + (CORTO[tipos[1]] || tipos[1]) + '.';
+  }
+
+  /* ---- La regla, dicha por los grados de la voz dada (Diego, 12/12/2026) ----
+     «La explicación podría ser sobre las notas de la escala que llevan esos acordes: notas
+     1 – 2 – 3 en la melodía del bajo suelen llevar los acordes que aquí ves.» Es la lectura
+     a la Gjerdingen que ya está en la partitura —los circulitos sobre el bajo—, puesta en
+     una frase. En la armonización de soprano, la voz dada es la de arriba. */
+  const CIRCULO = ['①', '②', '③', '④', '⑤', '⑥', '⑦'];
+  function enCirculo(texto) {
+    const m = String(texto == null ? '' : texto).match(/^(.*?)([1-7])$/);
+    if (!m) return String(texto == null ? '' : texto);
+    return m[1] + CIRCULO[parseInt(m[2], 10) - 1];
+  }
+  function vozDada(proto, modoPractica, desde, hasta) {
+    const sop = modoPractica === 'soprano';
+    try {
+      return proto.bajos.slice(desde, hasta).map((b, j) => {
+        const i = desde + j;
+        const v = proto.voces && proto.voces[i];
+        const n = sop && v && v.length ? v[v.length - 1] : b;
+        return enCirculo(Teoria.textoGrado(Teoria.nota(n), proto.ton));
+      });
+    } catch (e) { return null; }
+  }
+  function acordesDelProto(proto, desde, hasta) {
+    try {
+      return proto.romanos.slice(desde, hasta).map((r, j) => {
+        const et = (Teoria.CIFRADOS[proto.cifras[desde + j]] || {}).etiqueta || '';
+        return cifraHtml(et && et !== '—' ? r + ' ' + et : r);
+      }).join(' <span class="une">–</span> ');
+    } catch (e) { return ''; }
+  }
+  /* Solo el tramo que corresponde a la fórmula del alumno: si el prototipo es más largo
+     —siete acordes—, nombrar los siete sería contarle otra cosa. */
+  function laRegla(proto, modoPractica, desde, hasta) {
+    const g = vozDada(proto, modoPractica, desde, hasta);
+    const ac = acordesDelProto(proto, desde, hasta);
+    if (!g || !ac) return '';
+    const voz = modoPractica === 'soprano' ? 'la soprano' : 'el bajo';
+    return 'En ' + voz + ', <b>' + g.join(' – ') + '</b> suele llevar ' + ac + '.';
+  }
+
   function dondeFalla(f) {
-    const malos = (f.acordes || []).filter(a => a.fallos).sort((a, b) => b.fallos - a.fallos);
-    if (!malos.length) return '';
-    const a = malos[0];
+    const k = peorAcorde(f);
+    if (k < 0) return '';
+    const a = f.acordes[k];
     const tipos = Object.keys(a.tipos || {}).sort((x, y) => a.tipos[y] - a.tipos[x])
       .map(t => NOMBRE_FALLO[t] || t);
     let t = 'Donde m\u00e1s fallas es en el ' + cifraHtml(a.acorde) + ': '
@@ -2306,18 +2363,39 @@
     return '<p class="porque-fallo">' + t + '.</p>';
   }
 
-  function explicacion(f, proto, modo, exacto) {
-    let exp = '';
+  function tecnicasDe(f, proto, modo) {
     try {
       const ton = proto ? proto.ton : { tonica: 'C', modo: modo };
       const acs = (f.acordes || []).map(a => ({
         romano: a.romano, cifra: a.cifra, funcion: a.funcion, ton: ton
       }));
-      const tramos = Tecnicas.detectar(acs, {
+      return Tecnicas.detectar(acs, {
         ton: ton,
         bajos: proto ? proto.bajos : null,     // el bajo decide si el marco es bordadura
         sinCadencia: !f.final                  // una fórmula de dentro del fragmento no acaba nada
-      });
+      }) || [];
+    } catch (e) { return []; }
+  }
+
+  /* CÓMO SE LLAMA ESTO, EN EL GLOBO (Diego, 12/12/2026). La explicación de la técnica pasa
+     a ser el segundo renglón del globo, detrás de la regla por grados: «… suele llevar
+     I – V⁺⁶ – I⁶. Se llama prolongación de la tónica: se sale de ella y se vuelve a ella…».
+     El texto es el de `tecnicas.js` —el mismo que ya leen en los cuadros del ejercicio—,
+     sin la cabeza de acordes, que aquí la tienen delante en la propia partitura. */
+  function comoSeLlama(f, proto, modo) {
+    const t = tecnicasDe(f, proto, modo)[0];
+    if (!t || !t.nombre) return '';
+    const n = String(t.nombre);
+    const nombre = n.charAt(0).toLowerCase() + n.slice(1);
+    const i = String(t.porque || '').indexOf(': ');
+    const porque = i > 0 && i < 48 ? String(t.porque).slice(i + 2) : String(t.porque || '');
+    return 'Se llama <b>' + nombre + '</b>' + (porque ? ': ' + porque : '.');
+  }
+
+  function explicacion(f, proto, modo, exacto) {
+    let exp = '';
+    try {
+      const tramos = tecnicasDe(f, proto, modo);
       if (tramos && tramos.length) {
         exp = tramos.map(x => '<b>' + x.nombre + '.</b> ' + x.porque).join(' ');
       }
@@ -2333,8 +2411,36 @@
     return '<p>' + exp + '</p>';
   }
 
+  /* La ventana flotante, colgada del cuadro rojo (Diego, 12/12/2026: \u00abpreferir\u00eda que se
+     rodeara el fallo con un recuadro y que la explicaci\u00f3n estuviera escrita en una ventana
+     flotante al lado del cuadro\u00bb). Va debajo de la partitura, alineada con el cuadro y con
+     el pico apunt\u00e1ndolo: al lado del acorde, pero sin taparlo. */
+  function globoDelFallo(pent, html) {
+    const g = document.createElement('div');
+    g.className = 'globo-fallo';
+    g.innerHTML = '<span class="pico"></span><span class="dice">' + html + '</span>';
+    pent.appendChild(g);
+    const recuadro = pent.querySelector('.tecnica-fallo .tecnica-caja');
+    if (!recuadro) return;
+    const colocar = () => {
+      try {
+        const rc = recuadro.getBoundingClientRect(), rp = pent.getBoundingClientRect();
+        if (!rc.width || !rp.width) return;
+        const cx = rc.left + rc.width / 2 - rp.left;
+        const ancho = g.offsetWidth;
+        const izq = Math.max(0, Math.min(cx - ancho / 2, rp.width - ancho));
+        g.style.marginLeft = izq + 'px';
+        const pico = g.querySelector('.pico');
+        if (pico) pico.style.left = Math.max(10, Math.min(cx - izq, ancho - 22)) + 'px';
+      } catch (e) { /* si no se puede medir, se queda a la izquierda */ }
+    };
+    colocar();
+    window.addEventListener('resize', colocar);
+  }
+
   async function pintarPorque(caja, f) {
     caja.innerHTML = '<p class="porque-espera">Un momento\u2026</p>';
+    const modoPractica = (Registro.contexto() || {}).modo;
     const romanos = (f.acordes || []).map(a => a.romano);
     const cifras = (f.acordes || []).map(a => a.cifra);
     const modo = /m\s*$/.test(String(f.tonalidad || '')) ? 'menor' : 'mayor';
@@ -2349,6 +2455,7 @@
       }
     } catch (e) { hallazgo = null; }
     const proto = hallazgo ? hallazgo.p : null;
+    let conGlobo = false;                    // ¿se ha podido señalar el fallo en la partitura?
     caja.innerHTML = '';
     if (proto && !hallazgo.exacto) {
       caja.insertAdjacentHTML('beforeend', '<p class="porque-aviso">'
@@ -2370,10 +2477,42 @@
       caja.appendChild(fila);
       try {
         const ej = Estructuras.ejercicioDe(proto);
-        Partitura.dibujar(pent, ej, Estructuras.estadoDe(proto, ej), () => {});
+        const est = Estructuras.estadoDe(proto, ej);
+        /* EL FALLO, SEÑALADO EN LA PARTITURA (Diego, 12/12/2026: «nadie va a leer el texto,
+           pero sí mirarán algo que se destaque sobre la partitura»). El rótulo va en la
+           banda de arriba, que la partitura ya sabe dibujar, sobre el acorde en que más
+           falla. `salto` lo lleva de su fórmula al acorde que le corresponde en el
+           prototipo, que puede ser más largo o más corto. */
+        const k = peorAcorde(f);
+        const kp = k < 0 ? -1 : k + ((hallazgo && hallazgo.salto) || 0);
+        const señalado = kp >= 0 && kp < (proto.romanos || []).length;
+        if (señalado) est.tecnicas = [{ desde: kp, hasta: kp, nombre: 'aquí', clase: 'fallo' }];
+        Partitura.dibujar(pent, ej, est, () => {});
+        if (señalado) {
+          const salto = (hallazgo && hallazgo.salto) || 0;
+          const d0 = Math.max(0, salto);
+          const d1 = salto > 0 ? d0 + (f.acordes || []).length : (proto.romanos || []).length;
+          const trozos = ['<span class="renglon">' + queFalla(f.acordes[k]) + ' '
+            + laRegla(proto, modoPractica, d0, d1) + '</span>'];
+          const comoEs = comoSeLlama(f, proto, modo);
+          if (comoEs) trozos.push('<span class="renglon">' + comoEs + '</span>');
+          /* La letra pequeña del cuaderno, de tercer renglón y solo cuando la estructura ES
+             su fórmula: si solo la contiene, habla de algo más largo y despista. */
+          if (hallazgo.exacto && proto.variante && !/^la menor$/i.test(proto.variante)) {
+            trozos.push('<span class="renglon menor">' + proto.variante + '</span>');
+          }
+          globoDelFallo(pent, trozos.join(''));
+          conGlobo = true;
+        }
       } catch (e) { pent.remove(); }
     }
-    caja.insertAdjacentHTML('beforeend', dondeFalla(f) + explicacion(f, proto, modo, !!(hallazgo && hallazgo.exacto)));
+    /* Con globo no se escribe nada debajo: ahí está dicho todo, y repetirlo en un párrafo
+       es el texto que nadie lee. Sin globo —cuando la fórmula no está en el cuaderno— sí,
+       que es lo único que queda. */
+    if (!conGlobo) {
+      caja.insertAdjacentHTML('beforeend', (proto ? '' : dondeFalla(f))
+        + explicacion(f, proto, modo, !!(hallazgo && hallazgo.exacto)));
+    }
     caja.dataset.pintado = '1';
   }
 
@@ -2392,7 +2531,11 @@
     'Empiezas a soltarte de las garras del dragón.',
     '¡Casi libre de las garras del dragón!'
   ];
-  function bloqueDragon(nota, liston, superada, falta) {
+  /* EL DRAGÓN, COMO CAPITULAR (Diego, 12/12/2026: «un poco más grande, sirviendo como letra
+     capital o encabezado de su leyenda y de los dos siguientes renglones —los resultados y
+     la lección—; en cierta manera, ese es el dragón»). Lo que va a su derecha se le pasa
+     en `dentro`: la leyenda y, en la ficha, el rótulo de la lección y las tonalidades. */
+  function bloqueDragon(nota, liston, superada, falta, dentro) {
     if (liston === null || nota === null) return '';
     let img, dice;
     if (superada) { img = 4; dice = '<b>\u00a1Libre!</b> Ya puedes enviar tu realizaci\u00f3n.'; }
@@ -2404,8 +2547,9 @@
         dice += ' \u00a1Te falta solo <b>' + String(falta).replace('.', ',') + '</b>!';
       }
     }
-    return '<div class="dragon-caja"><img src="img/dragon-' + img + '.png" alt="" width="76" height="76">'
-      + '<p class="dragon-dice">' + dice + '</p></div>';
+    return '<div class="dragon-caja' + (dentro ? ' con-cabeza' : '') + '">'
+      + '<img src="img/dragon-' + img + '.png" alt="" width="76" height="76">'
+      + '<div class="cuerpo"><p class="dragon-dice">' + dice + '</p>' + (dentro || '') + '</div></div>';
   }
 
   /* Los datos del informe se calculan UNA sola vez por práctica terminada: en la ficha los

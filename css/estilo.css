@@ -266,6 +266,11 @@ svg.partitura .tecnica-rotulo { pointer-events: none; }
 svg.partitura .tecnica-pastilla { fill: var(--papel); stroke: var(--tecnica); stroke-width: 1.2; }
 svg.partitura .tecnica-texto {
   font-family: Georgia, "Times New Roman", serif; font-weight: bold; fill: var(--tecnica); }
+/* El acorde en que más se falla, rodeado en rojo en el «Ver por qué» (Diego, 12/12/2026).
+   Mismo rojo que los errores del ejercicio: no hay que explicar qué significa. */
+svg.partitura .tecnica-fallo .tecnica-caja { stroke: var(--mal); stroke-width: 2.2; opacity: 1; }
+svg.partitura .tecnica-fallo .tecnica-pastilla { fill: var(--mal-suave); stroke: var(--mal); }
+svg.partitura .tecnica-fallo .tecnica-texto { fill: var(--mal); }
 svg.partitura .tecnica-zona { fill: transparent; cursor: help; }
 svg.partitura .tecnica-zona:focus { outline: none; }
 svg.partitura .tecnica-zona.activo, svg.partitura .tecnica-zona:focus-visible {
@@ -343,6 +348,11 @@ svg.partitura .etiqueta-ton rect { fill: var(--acento-suave); stroke: var(--acen
 svg.partitura .etiqueta-ton text { font-family: Georgia, "Times New Roman", serif; font-size: 13px; fill: var(--acento); pointer-events: none; }
 svg.partitura .etiqueta-ton.solucion rect { fill: var(--bien-suave); stroke: var(--bien); }
 svg.partitura .etiqueta-ton.solucion text { fill: var(--bien); }
+/* El acorde en que más falla, señalado sobre la partitura del «Ver por qué» (Diego,
+   12/12/2026: «nadie va a leer el texto, pero sí mirarán algo que se destaque sobre la
+   partitura»). Mismo rojo que los errores del ejercicio: ya saben lo que significa. */
+svg.partitura .etiqueta-ton.fallo rect { fill: var(--mal-suave); stroke: var(--mal); }
+svg.partitura .etiqueta-ton.fallo text { fill: var(--mal); font-weight: bold; }
 /* Grados de la escala sobre el bajo (al modo de Gjerdingen): circulito negro sin relleno
    con la cifra arábiga dentro; se ensancha en óvalo cuando el grado lleva alteración (♯4) */
 svg.partitura .grado-bajo { pointer-events: none; }
@@ -462,6 +472,12 @@ svg.partitura .grado-cifra { font-family: Georgia, "Times New Roman", serif; fon
   border: 0; border-radius: var(--radio-caja); padding: 10px 18px 10px 12px; margin: 2px 0 18px; }
 .dragon-caja img { width: 76px; height: 76px; flex: none; }
 .dragon-dice { margin: 0; font-size: 1.14rem; line-height: 1.4; }
+/* EL DRAGÓN COMO CAPITULAR (Diego, 12/12/2026): más grande, y a su derecha los tres
+   renglones de la cabecera —su leyenda, la lección y las tonalidades—. */
+.dragon-caja.con-cabeza { align-items: flex-start; gap: 18px; padding: 14px 18px 16px 14px; }
+.dragon-caja.con-cabeza img { width: 124px; height: 124px; }
+.dragon-caja .cuerpo { min-width: 0; flex: 1 1 auto; }
+.dragon-caja .cuerpo h2.lec { margin-top: 14px; }
 /* El resumen de la ficha, sin la barra lateral del cuadro de resultados de un ejercicio */
 .resultado.resumen { border-left: 0; padding-left: 20px; }
 h2.lec { font-size: 1.1rem; font-weight: normal; margin: 0; }
@@ -497,10 +513,24 @@ h3.res { font-size: 1.02rem; font-weight: normal; margin: 20px 0 2px; }
 .porque .sonar-formula.sonando, .porque .sonar-formula.sonando:hover {
   background: var(--marca); color: var(--marca-texto); border-color: var(--marca); }
 .porque-fallo { margin: 0 0 6px; }
+/* La ventana flotante del fallo: cuelga del cuadro rojo, con el pico apuntándolo */
+.globo-fallo { position: relative; display: inline-block; max-width: min(360px, 100%);
+  margin-top: 12px; padding: 9px 13px; background: var(--papel);
+  border: 1.5px solid var(--mal); border-radius: var(--radio-caja);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .13); font-size: .94rem; line-height: 1.45; }
+.globo-fallo .pico { position: absolute; top: -8px; left: 16px; width: 13px; height: 13px;
+  background: var(--papel); border-left: 1.5px solid var(--mal); border-top: 1.5px solid var(--mal);
+  transform: rotate(45deg); }
+.globo-fallo .dice { position: relative; }
+.globo-fallo .renglon { display: block; }
+.globo-fallo .renglon + .renglon { margin-top: 6px; }
+.globo-fallo .renglon.menor { color: var(--tinta-suave); font-size: .9em; }
 .porque-variante { color: var(--tinta-suave); }
 .porque-espera { color: var(--tinta-suave); }
 @media (max-width: 719px) {
   .dragon-caja img { width: 60px; height: 60px; }
+  .dragon-caja.con-cabeza { gap: 12px; padding: 12px 12px 14px 10px; }
+  .dragon-caja.con-cabeza img { width: 84px; height: 84px; }
   .dragon-dice { font-size: 1.02rem; }
   .ac { font-size: 1.1rem; }
   .ac .c { font-size: .68em; }

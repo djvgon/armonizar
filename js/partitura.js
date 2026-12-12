@@ -1405,7 +1405,10 @@ const Partitura = (() => {
       const t0 = p => p.t.desde, t1 = p => p.t.hasta;
       tecnicas.forEach(t => {
         const a = cxNota[t.desde], b = cxNota[t.hasta];
-        if (a === undefined || b === undefined || b <= a) return;
+        /* Un cuadro de UN SOLO acorde es legítimo desde el 12/12/2026: el informe del final
+           de la ficha rodea con él el acorde en que el alumno más falla. Las técnicas de
+           `Tecnicas.detectar` siguen abarcando dos o más, como siempre. */
+        if (a === undefined || b === undefined || b < a) return;
         const x1 = a - ANCHO_CASILLA / 2 - 0.45 * SP;
         const x2 = b + ANCHO_CASILLA / 2 + 0.45 * SP;
         const anchoR = anchoTexto(t.nombre, TAM_TEC);
