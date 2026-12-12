@@ -2139,6 +2139,7 @@
        ficha el informe espera al resumen final, que abarca los N ejercicios. */
     const cerrado = todoBien || estado.mostrarSolucion;
     if (!estado.ficha && cerrado) html += bloqueInforme();
+    caja.classList.remove('resumen');   // esto es el resultado de un ejercicio, no el resumen
     caja.innerHTML = html;
     caja.hidden = false;
     if (!estado.ficha && cerrado) conectarInforme();
@@ -2196,31 +2197,54 @@
     const n = m.reduce((a, x) => a + (x ? x.n : 0), 0);
     const bien = m.reduce((a, x) => a + (x ? x.aciertos : 0), 0);
     const primero = m.reduce((a, x) => a + (x && x.primero !== null && x.primero !== undefined ? x.primero : (x ? x.aciertos : 0)), 0);
-    const pct = n ? Math.round(100 * bien / n) : 0;
-    let html = '<h2>Ficha terminada: ' + bien + ' de ' + n + ' acordes correctos <span class="pct">(' + pct + ' %)</span></h2>';
-    if (primero !== bien) html += '<p class="desglose">Al primer intento de cada ejercicio: ' + primero + ' de ' + n + '.</p>';
-    html += '<ol class="resumen-ficha">';
+    /* LA LISTA, LIMPIA (Diego, 12/12/2026). Antes abría con «50 de 58 acordes correctos
+       (86 %)» —que ni siquiera se entendía si era de la ficha o del curso— y daba el
+       recuento de cada ejercicio en rojo y verde. Diego lo llamó ruido y tiene razón: lo
+       único accionable es en cuáles falló. Queda la tonalidad y un punto de color. */
+    const prim = f.lista[0] || {};
+    /* EL DRAG\u00d3N, ARRIBA (Diego, 12/12/2026). Es lo primero que el alumno ha venido a saber
+       \u2014si repite o si ya puede enviarla\u2014, as\u00ed que abre el resumen. Antes quedaba detr\u00e1s de
+       la lista y de las f\u00f3rmulas, y hab\u00eda que bajar a buscarlo. El r\u00f3tulo de la lecci\u00f3n
+       sirve para el titulillo de la lista Y para la banda de arriba, que dec\u00eda \u00abFicha\u00bb. */
+    const dat = datosInforme();
+    const rot = (prim.leccion ? prim.leccion : 'Ficha')
+      + (prim.leccionNombre ? ' \u00b7 ' + prim.leccionNombre : '');
+    let html = dat ? bloqueDragon(dat.nota, dat.liston, dat.superada, dat.falta) : '';
+    html += '<h2 class="lec">' + rot + '</h2>';
+    /* «Resultados», al principio del renglón y en pequeño (Diego, 12/12/2026): la frase de
+       arriba —«Has terminado la ficha. Este es el resultado de cada ejercicio»— decía lo
+       mismo con doce palabras más. */
+    html += '<ul class="lista-ficha"><li class="rotulo">Resultados</li>';
     f.lista.forEach((e, k) => {
       const x = m[k];
-      const nombre = (e.leccion ? e.leccion + ' · ' : '') + Teoria.nombreCorto(e.tonalidad);
-      html += '<li>' + nombre + ' — ' + (x
-        ? '<span class="cif ' + (x.aciertos === x.n ? 'bien' : 'mal') + '">' + x.aciertos + ' de ' + x.n + '</span>' + (x.intento > 1 ? ' (intento ' + x.intento + ')' : '')
-        : '<span class="cif mal">sin hacer</span>') + '</li>';
+      const ok = x && x.primero !== null && x.primero !== undefined ? x.primero === x.n : (x ? x.aciertos === x.n : false);
+      html += '<li class="' + (ok ? 'ok' : 'no') + '"><span class="luz"></span>'
+        + Teoria.nombreCorto(e.tonalidad) + '</li>';
     });
-    html += '</ol>';
-    html += bloqueInforme();
-    html += '<div class="botonera botonera-resultado"><button type="button" id="btn-ficha-otra" class="primario">Otra ficha como esta</button></div>';
+    html += '</ul>';
+    html += bloqueInforme(dat);
+    /* Un solo botón de color por pantalla: si se ha superado, el que manda es «Enviar al
+       profesor», y «Otra ficha» queda en segundo plano. Si no, al revés. */
+    const otraDestacada = !(dat && dat.superada && Envio.disponible());
+    html += '<div class="botonera botonera-resultado"><button type="button" id="btn-ficha-otra" class="'
+      + (otraDestacada ? 'primario' : 'secundario') + '">Otra ficha como esta</button></div>';
     const caja = $('#resultado');
+    caja.classList.add('resumen');      // sin la barra lateral: ver estilo.css
     caja.innerHTML = html;
     caja.hidden = false;
     conectarInforme();
     $('#btn-ficha-otra').addEventListener('click', () => location.reload());
     // En el resumen se retira todo lo del ejercicio: solo queda el marcador
-    ['#realizacion-barra', '#partitura', '#paletas', '#progreso'].forEach(sel => { const e = document.querySelector(sel); if (e) e.hidden = true; });
+    /* El marco de la partitura también se va (12/12/2026): escondiendo solo el dibujo
+       quedaba una caja vacía con borde encima del resumen, que parecía un campo de escribir. */
+    ['#realizacion-barra', '.partitura-caja', '#partitura', '#paletas', '#progreso'].forEach(sel => { const e = document.querySelector(sel); if (e) e.hidden = true; });
     const bot = document.querySelector('main > .botonera'); if (bot) bot.hidden = true;
     document.querySelector('.repertorio-caja').hidden = true;
-    $('#titulo').textContent = f.filtro.titulo || 'Ficha';
-    $('#instruccion').textContent = 'Has terminado la ficha. Este es el resultado de cada ejercicio.';
+    /* La banda de arriba decía «Ficha» (Diego, 12/12/2026): es lo que quedaba cuando el
+       enlace no traía título. Los enlaces de los QR sí lo traen —«Tema 7 · Armonización de
+       bajo»—; si falta, va el rótulo de la lección, que nunca está vacío. */
+    $('#titulo').textContent = f.filtro.titulo || rot;
+    $('#instruccion').textContent = '';
     caja.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -2229,46 +2253,148 @@
      la tarea de Classroom —donde Classroom ya sabe quién es— o descargar el detalle nota
      a nota. El envío automático al formulario del profesor llegará después; el módulo de
      registro ya guarda todo lo que hará falta. */
-  function bloqueInforme() {
+  /* EL CIFRADO, COMO EN LA PARTITURA (Diego, 12/12/2026): «I – V+6 – I6» cuesta de leer;
+     el romano en mayúscula con la cifra en alto se lee de un vistazo. Las cifras de dos
+     pisos —6/4, 7/+— se apilan, como en el bajo cifrado de verdad. */
+  function cifraHtml(et) {
+    const s = String(et || '').trim(), i = s.indexOf(' ');
+    if (i < 0) return '<span class="ac">' + s + '</span>';
+    const rom = s.slice(0, i), cif = s.slice(i + 1).trim();
+    if (!cif || cif === '\u2014') return '<span class="ac">' + rom + '</span>';
+    if (cif.indexOf('/') > 0) {
+      const p = cif.split('/');
+      return '<span class="ac">' + rom + '<span class="pila"><span>' + p[0] + '</span><span>'
+        + p.slice(1).join('') + '</span></span></span>';
+    }
+    return '<span class="ac">' + rom + '<span class="c">' + cif + '</span></span>';
+  }
+  const formulaHtml = nombre => String(nombre).split(' \u2013 ').map(cifraHtml).join(' <span class="une">\u2013</span> ');
+
+  /* EL DRAGÓN (Diego, 12/12/2026). Lo que el alumno ha venido a saber es si repite o si
+     ya puede enviarla, y hasta ahora tenía que deducirlo de la nota. El dragón lo dice sin
+     cifras: engorda conforme se acerca al listón y revienta al superarlo. La distancia solo
+     se escribe cuando es corta —«te falta 0,4» anima; «te faltan 3,5» es otra manera de
+     decir cuánto vales—. Sin listón configurado no sale nada. */
+  /* LA LEYENDA, UNA POR ESTADO (Diego, 12/12/2026). La de antes —«Repite la ficha: salen
+     fragmentos distintos»— era la misma para los tres estados flacos, no se entendía y
+     sonaba rara en castellano. Ahora cada estado dice en qué punto está la realización
+     respecto del dragón que la tiene sujeta con la pezuña, y si falta poco se añade cuánto.
+     Los textos son de Diego. */
+  const DICE_DRAGON = [
+    'Todavía en las garras del dragón: repite la ficha.',
+    'Empiezas a soltarte de las garras del dragón.',
+    '¡Casi libre de las garras del dragón!'
+  ];
+  function bloqueDragon(nota, liston, superada, falta) {
+    if (liston === null || nota === null) return '';
+    let img, dice;
+    if (superada) { img = 4; dice = '<b>\u00a1Libre!</b> Ya puedes enviar tu realizaci\u00f3n.'; }
+    else {
+      const p = Math.max(0, Math.min(1, nota / liston));
+      img = p < 0.55 ? 1 : (p < 0.85 ? 2 : 3);
+      dice = DICE_DRAGON[img - 1];
+      if (img >= 2 && falta !== null && falta <= 1) {
+        dice += ' \u00a1Te falta solo <b>' + String(falta).replace('.', ',') + '</b>!';
+      }
+    }
+    return '<div class="dragon-caja"><img src="img/dragon-' + img + '.png" alt="" width="76" height="76">'
+      + '<p class="dragon-dice">' + dice + '</p></div>';
+  }
+
+  /* Los datos del informe se calculan UNA sola vez por práctica terminada: en la ficha los
+     necesitan el dragón, que ahora abre el resumen, y el resto del informe, que va detrás de
+     la lista de ejercicios. Quien ya los tiene se los pasa a bloqueInforme. */
+  function datosInforme() {
     Registro.cerrarEjercicio();
     const r = Registro.resumen();
-    if (!r) return '';
-    const cont = Registro.porContenido().filter(x => x.fallos);
+    if (!r) return null;
+    const ctx = Registro.contexto();
+    const liston = Envio.liston(ctx.modo, ctx.leccion);
+    const nota = typeof r.nota10 === 'number' ? r.nota10 : null;
+    const superada = liston === null ? true : (nota !== null && nota >= liston);
+    const falta = (liston !== null && nota !== null && !superada)
+      ? Math.round((liston - nota) * 10) / 10 : null;
+    return { r: r, liston: liston, nota: nota, superada: superada, falta: falta };
+  }
+
+  function bloqueInforme(datos) {
+    const d = datos || datosInforme();
+    if (!d) return '';
+    const r = d.r, liston = d.liston, nota = d.nota, superada = d.superada, falta = d.falta;
+    const fallos = Registro.formulasFalladas(2);
     let h = '<div class="informe">';
-    h += '<h3>Tu informe</h3>';
-    h += '<p class="nota-informe">Nota: <b>' + String(r.nota10).replace('.', ',') + '</b> <span>sobre 10</span></p>';
-    h += '<p class="desglose">Al primer intento <b>' + r.pctPrimero + ' %</b> (' + r.aciertosPrimero + ' de ' + r.notas + ')'
-      + ' · tras corregir <b>' + r.pctFinal + ' %</b> · tiempo de trabajo ' + Registro.mmss(r.segundos) + '.</p>';
-    if (cont.length) {
-      h += '<p class="desglose">Lo que más se te ha resistido: '
-        + cont.slice(0, 4).map(x => '<b>' + x.acorde + '</b> (' + x.fallos + ' de ' + x.veces + ')').join(' · ') + '.</p>';
+    /* Si los datos vienen dados, el dragón ya lo ha puesto quien llama —el resumen de la
+       ficha, que lo saca arriba del todo—; en un ejercicio suelto lo pone aquí el informe. */
+    if (!datos) h += bloqueDragon(nota, liston, superada, falta);
+    /* EL ORDEN DEL INFORME (Diego, 12/12/2026). Antes abría con la nota, a 1,6 rem, y lo
+       que había que repasar iba debajo. Los metaanálisis de retroalimentación formativa
+       —Butler 1988, Koenka y otras 2019— coinciden en que la cifra puesta delante y en
+       grande TAPA al consejo que la acompaña: nota más comentario rinde como la nota sola.
+       Así que se invierte el orden. La nota no se quita —tienen derecho a saber qué
+       envían—: baja al final y en pequeño. */
+    /* LAS FÓRMULAS, NO LOS ACORDES SUELTOS (Diego, 12/12/2026): «has fallado el I» no dice
+       nada, porque un I se falla por mil motivos; «has fallado en IV6 – V7 – I» sí, porque
+       eso es una de las sucesiones del tema. Dos como mucho: es lo que se puede atender al
+       terminar una ficha. */
+    if (fallos.length) {
+      h += '<h3 class="res">Lo que más se te ha resistido</h3>';
+      fallos.forEach((f, i) => {
+        h += '<div class="formula">' + formulaHtml(f.nombre)
+          + '<span class="cuantas">' + f.fallos + (f.fallos === 1 ? ' vez' : ' veces') + '</span>'
+          + '<button type="button" class="boton-pequeno" data-porque="' + i + '">Ver por qu\u00e9</button></div>'
+          + '<div class="porque" id="porque-' + i + '" hidden><p>Funciones: <b>' + f.funciones + '</b>.</p></div>';
+      });
     }
     /* Enviar exige haber terminado la práctica entera (decisión 64): así todas las
        filas que le llegan al profesor miden lo mismo. Sin formulario configurado, o
        con la práctica a medias, queda la vía de copiar el informe. */
     const hayForm = Envio.disponible();
-    const puedeEnviar = hayForm && r.completa;
+    /* LA PUERTA (Diego, 12/12/2026): con listón configurado, solo se envía al superarlo.
+       Es su norma de clase —«practica hasta el 9 y entonces me la mandas»— que hasta hoy
+       era verbal y la aplicación no hacía cumplir. Sin listón, se envía como siempre. */
+    const puedeEnviar = hayForm && r.completa && superada;
     if (hayForm && !r.completa) {
       h += '<p class="ayuda-informe">Has hecho <b>' + r.hechos + ' de ' + r.previstos + '</b> ejercicios. '
         + 'Para enviar el resultado a tu profesor hay que terminar la ficha entera: así todos los resultados miden lo mismo. '
         + 'Vuelve a abrir el enlace y continuarás donde lo dejaste.</p>';
     }
-    h += '<label class="campo-informe"><span>Escribe tu nombre y apellidos para el informe</span>'
-      + '<input id="informe-alumno" type="text" autocomplete="name" placeholder="Nombre y apellidos"></label>';
+    /* Siempre con un decimal: «3,0 sobre 10», no «3 sobre 10», que al lado del listón
+       —«hay que llegar al 9»— se leía como si fueran dos medidas distintas. */
+    const nota1 = typeof r.nota10 === 'number' ? r.nota10.toFixed(1).replace('.', ',') : String(r.nota10).replace('.', ',');
+    h += '<p class="nota-informe menor">Nota: <b>' + nota1 + '</b> <span>sobre 10</span></p>';
+    /* El campo del nombre se quitó el 12/12/2026: los dos guiones de calificaciones
+       identifican al alumno POR EL CORREO, y la pregunta del formulario no es obligatoria.
+       El nombre que ya estuviera guardado en este navegador sigue viajando. */
+    if (hayForm && r.completa && !superada) {
+      h += '<p class="ayuda-informe">Para enviarla al profesor hay que llegar al <b>'
+        + String(liston).replace('.', ',') + '</b>. Al repetirla salen fragmentos nuevos y '
+        + 'cuenta tu mejor intento.</p>';
+    }
     h += '<div class="botonera botonera-resultado">'
       + (puedeEnviar ? '<button type="button" id="btn-informe-enviar" class="primario">Enviar al profesor</button>' : '')
-      + (puedeEnviar ? '' : '<button type="button" id="btn-informe-copiar" class="primario">Copiar el informe</button>'
-        + '<button type="button" id="btn-informe-csv">Descargar el detalle</button>')
       + '</div>';
-    h += '<p class="ayuda-informe">' + (puedeEnviar
-      ? 'Al enviar se abre el formulario del centro con tus datos ya puestos: compruébalos y pulsa Enviar. Tendrás que iniciar sesión con tu correo de murciaeduca.es.'
-      : 'Copia el informe y pégalo en la tarea de Classroom.') + '</p>';
+    if (puedeEnviar) {
+      h += '<p class="ayuda-informe">Al enviar se abre un formulario con informaci\u00f3n para el '
+        + 'profesor con tus datos. Pulsa enviar. Tendr\u00e1s que iniciar sesi\u00f3n con tu correo '
+        + 'de murciaeduca.es.</p>';
+    }
     h += '</div>';
     return h;
   }
 
   function conectarInforme() {
     const campo = $('#informe-alumno');
+    /* Sin campo a la vista (desde el 12/12/2026), el nombre guardado en este navegador se
+       sigue usando: así quien ya lo escribió alguna vez no pierde nada. */
+    if (!campo) {
+      try { Registro.fijarAlumno(localStorage.getItem('armonizar.alumno') || ''); } catch (e) { /* nada */ }
+    }
+    document.querySelectorAll('[data-porque]').forEach(b => b.addEventListener('click', () => {
+      const caja = $('#porque-' + b.getAttribute('data-porque'));
+      if (!caja) return;
+      caja.hidden = !caja.hidden;
+      b.textContent = caja.hidden ? 'Ver por qu\u00e9' : 'Ocultar';
+    }));
     if (campo) {
       try { campo.value = localStorage.getItem('armonizar.alumno') || ''; } catch (e) { /* nada */ }
       Registro.fijarAlumno(campo.value);
@@ -2383,7 +2509,11 @@
        (decisión 190), que reparte entre el 25 % y el 75 % de los sitios. */
     filtro.nFicha = lista.length;
     estado.ficha = { filtro, lista, k: 0, marcador: [], hash: texto };
-    Registro.iniciarPractica({ tipo: 'ficha', titulo: nombreDeFicha(filtro, lista), modo: filtro.modo, n: lista.length });
+    /* LA LECCIÓN, EN CÓDIGO (visto al ejecutarlo, 12/12/2026). El título de la ficha lo
+       escribe f.html en palabras —«Tema 7 · V7 en inversión»—, y de ahí no se puede sacar
+       el código «A-7» que usan el listón y el cuaderno de calificaciones. El filtro sí lo
+       trae, así que se guarda tal cual en la práctica. */
+    Registro.iniciarPractica({ tipo: 'ficha', titulo: nombreDeFicha(filtro, lista), modo: filtro.modo, leccion: filtro.leccion || '', n: lista.length });
     guardarFicha();
     cargar(Banco.ejercicio(lista[0], filtro, 0));
   }

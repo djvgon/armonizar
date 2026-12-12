@@ -79,6 +79,66 @@ const Envio = (() => {
     };
   }
 
+  /* EL LISTÓN (Diego, 12/12/2026). La nota mínima con la que una lección cuenta, que
+     Diego tiene en la pestaña `Ponderación` de su hoja. Viaja en `envio.json`:
+
+       "listones": { "*|Análisis": 9, "A-5|Análisis": 6, "*|Audición": 8 }
+
+     Se busca primero la pareja exacta lección|modo y luego el comodín `*|modo`. Si no hay
+     ninguno, devuelve null y la aplicación se comporta como antes: sin dragón y con el
+     envío abierto. Nunca al revés: una configuración ausente no puede cerrarle la puerta
+     a nadie. */
+  /* LOS TRES NOMBRES DE UN MISMO MODO (visto al ejecutarlo, 12/12/2026). Por dentro la
+     aplicación llama a los tipos `cifrar`, `armonizar`, `audicion` y `soprano`; Diego los
+     llama en su hoja «Análisis», «Armonización de bajo»…, y en `envio.json` están escritos
+     en corto —«analisis», «bajo»—. Si el listón se buscara solo por el nombre interno, un
+     enlace de ficha real (que trae `modo: "armonizar"`) no encontraría nunca la clave
+     «*|bajo» y la puerta se quedaría abierta sin que se notara. Se prueban los tres
+     nombres, sin tildes ni mayúsculas. */
+  const FAMILIAS = {
+    cifrar: ['cifrar', 'analisis', 'analisis armonico'],
+    armonizar: ['armonizar', 'bajo', 'armonizacion de bajo'],
+    soprano: ['soprano', 'armonizacion de soprano', 'melodia de soprano'],
+    audicion: ['audicion', 'reconocimiento auditivo'],
+    contrapunto: ['contrapunto']
+  };
+  const pelado = s => String(s === null || s === undefined ? '' : s).trim().toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function nombresDeModo(modo) {
+    const m = pelado(modo);
+    let fam = null;
+    Object.keys(FAMILIAS).forEach(k => { if (FAMILIAS[k].indexOf(m) >= 0) fam = k; });
+    const lista = fam ? FAMILIAS[fam].slice() : [m];
+    if (lista.indexOf(m) < 0) lista.unshift(m);
+    try {
+      const r = pelado(Ejercicios.MODOS[fam || modo]);
+      if (r && lista.indexOf(r) < 0) lista.push(r);
+    } catch (e) { /* sin Ejercicios cargado, con los nombres de arriba basta */ }
+    return lista;
+  }
+  function liston(modo, leccion) {
+    const L = cfg && cfg.listones;
+    if (!L || !modo) return null;
+    /* El índice se pela una sola vez: así «A-5|Análisis» —como lo escriba su hoja— encuentra
+       a `cifrar` igual que «*|analisis». */
+    const idx = {};
+    Object.keys(L).forEach(k => {
+      const i = String(k).indexOf('|');
+      if (i < 0) return;
+      idx[pelado(String(k).slice(0, i)) + '|' + pelado(String(k).slice(i + 1))] = L[k];
+    });
+    const nombres = nombresDeModo(modo), lec = pelado(leccion);
+    const buscar = pre => {
+      for (let i = 0; i < nombres.length; i++) {
+        const v = idx[pre + '|' + nombres[i]];
+        if (typeof v === 'number' && !isNaN(v)) return v;
+      }
+      return null;
+    };
+    const exacta = lec ? buscar(lec) : null;      // la lección manda sobre el comodín
+    return exacta !== null ? exacta : buscar('*');
+  }
+
   function direccion(r) {
     if (!cfg) return '';
     const v = valores(r);
@@ -86,5 +146,5 @@ const Envio = (() => {
       Object.prototype.hasOwnProperty.call(v, clave) ? encodeURIComponent(v[clave]) : '');
   }
 
-  return { preparar, disponible, direccion };
+  return { preparar, disponible, direccion, liston };
 })();

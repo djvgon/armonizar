@@ -211,6 +211,11 @@ const Registro = (() => {
           nota: i + 1,
           gradoBajo: bajo ? gradoDelBajo(bajo, ton) : '',
           acorde: etiquetaAcorde(r.modeloRomano, r.modelo),
+          /* El romano y la cifra en crudo, además de la etiqueta (12/12/2026): con ellos se
+             puede rearmar la cadena de acordes y pedirle a `Tecnicas.detectar` el nombre de
+             la técnica y su explicación. La etiqueta sola no sirve para eso. */
+          romano: r.modeloRomano || '',
+          cifra: r.modelo || '',
           funcion: r.modeloFuncion || '',
           papel,
           contenido: contenidoDeNota(r.modeloRomano, r.modelo, papel),
@@ -424,7 +429,110 @@ const Registro = (() => {
   }
   function olvidar() { try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ } }
 
-  return { iniciarPractica, iniciarEjercicio, cerrarEjercicio, anotarCorreccion,
+  /* ================= LAS FÓRMULAS DE LA PRÁCTICA (Diego, 12/12/2026) =================
+     «Has fallado el I» no dice nada: un I se falla por mil motivos. Lo que dice algo es
+     «has fallado en IV6 – V 7/+ – I», porque eso sí es una de las sucesiones del tema.
+
+     Para saber dónde empieza y acaba una fórmula no hace falta inventar nada. Lo dijo Diego
+     con una imagen exacta: cortar en ventanas de tres acordes es contar sílabas; hay que
+     cortar por palabras. Y las palabras aquí son dos cosas que la aplicación ya sabe:
+
+       · los acordes seguidos que comparten FUNCIÓN son UNA casilla —el II 4/2 y el II 4/3
+         son la misma subdominante en dos posiciones, y la séptima no tiene que resolver
+         mientras la armonía no cambie—;
+       · cada vuelta a la TÓNICA cierra una fórmula y abre la siguiente, y esa tónica de en
+         medio pertenece a las dos: T – D – T | T – S – D – T.
+
+     Un fallo en la tónica compartida se cuenta UNA vez, en la fórmula que cierra, no en las
+     dos: si no, dos fórmulas distintas heredarían el mismo error y la lista de «lo que más
+     se te ha resistido» saldría inflada. */
+  function agruparPorFuncion(notas) {
+    const g = [];
+    notas.slice().sort((a, b) => a.nota - b.nota).forEach(n => {
+      const f = n.funcion || '?';
+      const u = g[g.length - 1];
+      if (u && u.funcion === f) {
+        if (u.acordes[u.acordes.length - 1] !== n.acorde) u.acordes.push(n.acorde);
+        u.notas.push(n);
+      } else {
+        g.push({ funcion: f, acordes: [n.acorde], notas: [n] });
+      }
+    });
+    return g;
+  }
+
+  function formulasDe(notas) {
+    const g = agruparPorFuncion(notas || []);
+    if (!g.length) return [];
+    const tonicas = [];
+    g.forEach((x, i) => { if (x.funcion === 'T') tonicas.push(i); });
+    const tramos = [];
+    for (let k = 0; k + 1 < tonicas.length; k++) tramos.push(g.slice(tonicas[k], tonicas[k + 1] + 1));
+    /* Sin dos tónicas no hay vuelta que cortar: la fórmula es el fragmento entero. Y lo que
+       quede DESPUÉS de la última tónica es una fórmula abierta —una semicadencia—, que
+       cuenta igual: fallar ahí es fallar. */
+    const ult = tonicas.length ? tonicas[tonicas.length - 1] : -1;
+    if (!tramos.length) tramos.push(g);
+    else if (ult >= 0 && ult < g.length - 1) tramos.push(g.slice(ult));
+    return tramos.map((t, k) => {
+      const acordes = [];
+      t.forEach(x => x.acordes.forEach(a => { if (acordes[acordes.length - 1] !== a) acordes.push(a); }));
+      // La tónica de apertura ya contó sus fallos en la fórmula anterior (salvo en la primera)
+      const cuentan = k === 0 ? t : t.slice(1);
+      let fallos = 0, notasFormula = [];
+      t.forEach(x => x.notas.forEach(n => notasFormula.push(n)));
+      cuentan.forEach(x => x.notas.forEach(n => { if (!n.bien) fallos++; }));
+      return {
+        nombre: acordes.join(' – '),
+        funciones: t.map(x => x.funcion).join(' – '),
+        notas: notasFormula,
+        fallos
+      };
+    });
+  }
+
+  /* Las fórmulas en las que ha fallado, de más fallada a menos. `cuantas` limita la lista a
+     dos o tres: es lo que se puede atender al terminar una ficha, y más sería ruido. */
+  function formulasFalladas(cuantas) {
+    if (!p || !p.notas || !p.notas.length) return [];
+    const porEj = {};
+    p.notas.forEach(n => { (porEj[n.ej] = porEj[n.ej] || []).push(n); });
+    const m = new Map();
+    Object.keys(porEj).forEach(k => {
+      formulasDe(porEj[k]).forEach(f => {
+        const v = m.get(f.nombre) || { nombre: f.nombre, funciones: f.funciones, fallos: 0, veces: 0 };
+        v.veces++; v.fallos += f.fallos;
+        m.set(f.nombre, v);
+      });
+    });
+    return [...m.values()].filter(x => x.fallos)
+      .sort((a, b) => (b.fallos - a.fallos) || (b.veces - a.veces))
+      .slice(0, cuantas || 3);
+  }
+
+  /* La lección y el modo de la práctica, que hacen falta para buscar su listón.
+     Salen de la primera nota anotada: una ficha es de una sola lección y un solo modo. */
+  function contexto() {
+    /* OJO con los dos «modo» (visto al ejecutarlo, 12/12/2026): el de cada NOTA es el del
+       motor —«armonizar»— y no distingue bajo de soprano; el de la PRÁCTICA sí: «bajo»,
+       «soprano», «analisis», «audicion», «contrapunto». El listón necesita el segundo.
+       Y la lección, en código («A-7»), que es como se nombra en la configuración; la de la
+       nota trae el título largo («Tema 7 · V7 en inversión»). */
+    const r = resumen();
+    const nota = p && p.notas && p.notas.length ? p.notas[0] : null;
+    /* La lección viene del filtro de la ficha, que trae el código. Si la práctica es de
+       antes de guardarlo (o es un ejercicio suelto), se intenta leer del título, que a
+       veces lo lleva delante («A-7 · Armonización de bajo»). */
+    const cod = (r && r.leccion) ? r.leccion
+      : (r && r.titulo ? (String(r.titulo).match(/^\s*([A-Za-z]+-\d+)/) || [])[1] : null);
+    return {
+      leccion: cod || (nota ? nota.leccion : ''),
+      modo: (r && r.modo) || (nota ? nota.modo : '')
+    };
+  }
+
+  return { formulasDe, formulasFalladas, contexto,
+    iniciarPractica, iniciarEjercicio, cerrarEjercicio, anotarCorreccion,
     iniciarUnidad, anotarUnidad, fijarAlumno,
     resumen, porContenido, contenidosCompactos, porContenidoCurso, contenidosCurso, informeTexto, detalleCSV, codigo, recuperar, restaurar, olvidar, mmss, fechaLocal };
 })();

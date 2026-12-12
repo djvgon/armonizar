@@ -9,6 +9,34 @@ todavía no hemos hecho, y lo que no puedo hacer yo porque depende de ti.
 
 ---
 
+## Estado a 12 de diciembre de 2026
+
+- **SIN SUBIR: la pantalla final de la ficha, con el listón y el dragón.** Tocados:
+  `js/app.js`, `js/registro.js`, `js/envio.js`, `css/estilo.css`, `envio.json` y el `?v=`
+  de las páginas, que pasa a `20261212-1320`. Nuevos: `img/dragon-1..4.png`.
+  - Al terminar la ficha, lo primero que se ve es **el dragón**, no la nota: engorda según
+    la realización se acerca al listón y revienta al superarlo. Debajo, la lección y los
+    ejercicios con su punto de color; después, **las dos fórmulas que más se han fallado**,
+    con el cifrado en alto (`I⁶ – V⁺⁴ – I⁶`) y un botón «Ver por qué»; y al final, en
+    pequeño, la nota.
+  - **El botón de enviar al profesor solo aparece al superar el listón** (`envio.json`,
+    apartado `listones`). Es la norma de clase, que hasta ahora era verbal y la aplicación
+    no hacía cumplir. Sin listón configurado, se envía como siempre.
+  - Fuera el campo del nombre, «Copiar el informe» y «Descargar el detalle».
+  - **Dos fallos que solo aparecieron al ejecutarla**: la práctica no guardaba el código de
+    la lección (`A-7`), y el listón se buscaba con el nombre interno del modo
+    (`armonizar`) contra una clave escrita en corto (`bajo`), de modo que **no se encontraba
+    nunca y la puerta se quedaba abierta sin que se notase**. Arreglados: ahora la lección
+    viaja en la práctica y el listón se busca por los tres nombres —el interno, el corto y
+    el de la hoja de Diego—, sin tildes ni mayúsculas.
+  - Comprobado con una ficha real de A-7 terminada entera en el navegador, con los cuatro
+    estados del dragón, y con las 11 comprobaciones de `probar-formulas.js`. Sin errores de
+    página.
+  - **Falta**: que «Ver por qué» suene la fórmula, enseñe la partitura y señale el fallo
+    —hoy solo escribe las funciones (`T – D – T`)—, y el botón de «hazle saber al profesor
+    que has practicado».
+  - **Pendiente de ti**: publicar.
+
 ## Estado a 15 de octubre de 2026
 
 - **SIN SUBIR: el apunte del retardo, en dos renglones y debajo de su rótulo**, decisión

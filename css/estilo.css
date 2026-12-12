@@ -447,6 +447,52 @@ svg.partitura .grado-cifra { font-family: Georgia, "Times New Roman", serif; fon
 .nota-informe { margin: 2px 0 8px; font-size: 1.05rem; }
 .nota-informe b { font-size: 1.6rem; color: var(--acento); }
 .nota-informe span { color: var(--tinta-suave); font-size: .85rem; }
+/* La nota al final del informe (12/12/2026): deja de competir con lo que hay que repasar */
+.nota-informe.menor { margin: 16px 0 4px; font-size: .95rem; color: var(--tinta-suave); }
+.nota-informe.menor b { font-size: 1.15rem; color: var(--tinta); }
+/* Lo que hay que repasar, que ahora abre el informe */
+.informe-foco { margin: 0 0 10px; font-size: 1.08rem; color: var(--tinta); line-height: 1.5; }
+.informe-foco b { color: var(--acento); }
+
+/* ===== La pantalla final de la ficha (Diego, 12/12/2026) ===== */
+/* SIN BARRAS DE COLOR (Diego, 12/12/2026): la caja del resumen ya traía una barra negra a
+   la izquierda y esta otra morada dentro, una dentro de otra. Le resultaban ruido, y lleva
+   razón: el dragón ya es la marca de este bloque. Queda el fondo tenue y nada más. */
+.dragon-caja { display: flex; align-items: center; gap: 14px; background: var(--acento-suave);
+  border: 0; border-radius: var(--radio-caja); padding: 10px 18px 10px 12px; margin: 2px 0 18px; }
+.dragon-caja img { width: 76px; height: 76px; flex: none; }
+.dragon-dice { margin: 0; font-size: 1.14rem; line-height: 1.4; }
+/* El resumen de la ficha, sin la barra lateral del cuadro de resultados de un ejercicio */
+.resultado.resumen { border-left: 0; padding-left: 20px; }
+h2.lec { font-size: 1.1rem; font-weight: normal; margin: 0; }
+/* «Resultados», en el mismo renglón que las tonalidades y sin pastilla */
+.lista-ficha li.rotulo { border: 0; background: none; padding: 5px 2px 5px 0;
+  color: var(--tinta-suave); font-size: .88rem; }
+h3.res { font-size: 1.02rem; font-weight: normal; margin: 20px 0 2px; }
+/* Los ejercicios de la ficha: la tonalidad y un punto de color, nada más */
+.lista-ficha { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.lista-ficha li { display: flex; align-items: center; gap: 7px; padding: 5px 11px;
+  border: 1px solid var(--linea); border-radius: 999px; font-size: .92rem; background: var(--papel); }
+.lista-ficha .luz { width: .6rem; height: .6rem; border-radius: 50%; flex: none; }
+.lista-ficha .ok .luz { background: var(--bien); }
+.lista-ficha .no .luz { background: var(--mal); }
+/* Las fórmulas falladas, con el cifrado en alto como en la partitura */
+.formula { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; }
+.ac { font-size: 1.18rem; font-weight: bold; }
+.ac .c { font-size: .62em; font-weight: normal; vertical-align: super; margin-left: 1px; }
+.ac .pila { display: inline-flex; flex-direction: column; font-size: .56em; line-height: 1;
+  vertical-align: .55em; margin-left: 1px; font-weight: normal; }
+.formula .une { font-weight: normal; }
+.formula .cuantas { color: var(--tinta-suave); font-size: .86rem; }
+.porque { margin: 2px 0 12px; padding: 10px 14px; background: var(--acento-suave);
+  border-radius: var(--radio-caja); }
+.porque p { margin: 0; font-size: .95rem; }
+@media (max-width: 719px) {
+  .dragon-caja img { width: 60px; height: 60px; }
+  .dragon-dice { font-size: 1.02rem; }
+  .ac { font-size: 1.1rem; }
+  .ac .c { font-size: .68em; }
+}
 .informe .campo-informe { display: flex; flex-direction: column; gap: 4px; margin: 12px 0 4px; max-width: 420px; font-size: .85rem; color: var(--tinta-suave); }
 .informe .campo-informe input { font: inherit; font-size: 1rem; color: var(--tinta); padding: 8px 10px; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--papel); }
 .ayuda-informe { margin: 4px 0 0; font-size: .82rem; color: var(--tinta-suave); }
