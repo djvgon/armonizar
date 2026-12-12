@@ -529,6 +529,8 @@ h3.res { font-size: 1.02rem; font-weight: normal; margin: 20px 0 2px; }
 .globo-fallo .renglon + .renglon { margin-top: 6px; }
 .globo-fallo .renglon.menor { color: var(--tinta-suave); font-size: .9em; }
 .globo-fallo .hablar { margin-top: 8px; font-size: .82rem; padding: 3px 9px; }
+.leer-globo { display: inline-flex; align-items: center; gap: 7px; margin: 10px 0 0;
+  font-size: .85rem; color: var(--tinta-suave); cursor: pointer; }
 .porque-variante { color: var(--tinta-suave); }
 .porque-espera { color: var(--tinta-suave); }
 @media (max-width: 719px) {

@@ -897,6 +897,25 @@
       menor: !!(ultimo && ultimo.ton && ultimo.ton.modo === 'menor')
     };
     try { estado.tecnicas = Tecnicas.detectar(acordes, opciones) || []; } catch (e) { estado.tecnicas = []; }
+    /* EL CUADRO ROJO DEL PRIMER FALLO (Diego, 12/12/2026). El mismo que señala el acorde en
+       el informe del final de la ficha, pero aquí sobre SU fragmento y en caliente: uno
+       solo, el primero que falla, «y al corregir ese, que se muestre en el segundo, y así
+       hasta acabarlos». No hace falta llevar la cuenta: al volver a comprobar, el primero
+       que falla ya es el siguiente. */
+    estado.fallo = primerFallo();
+    if (estado.fallo >= 0) {
+      estado.tecnicas = estado.tecnicas.concat([{ desde: estado.fallo, hasta: estado.fallo, nombre: 'aquí', clase: 'fallo' }]);
+    }
+  }
+
+  /* El primer acorde que falla: primero los que están en rojo por la respuesta y, si todas
+     son correctas, la primera nota con aviso de conducción de voces. */
+  function primerFallo() {
+    if (!estado.corregido) return -1;
+    const res = estado.resultados || [];
+    for (let i = 0; i < res.length; i++) if (res[i] && !res[i].ok) return i;
+    const avisos = [...(estado.notasAviso || new Set())].sort((a, b) => a - b);
+    return avisos.length ? avisos[0] : -1;
   }
 
   function prepararSolucion() {
@@ -1260,6 +1279,7 @@
     prepararTecnicas();
     estado.ocultarBajo = !bajoVisible();
     Partitura.dibujar($('#partitura'), estado.ejercicio, estado, seleccionar);
+    pintarGloboEjercicio();              // el globo del primer fallo cuelga del cuadro rojo
     pintarPaletaTonalidades();
     // Tras corregir, el número de intento solo tiene sentido si el ejercicio sigue abierto (hay errores que corregir)
     const enCurso = estado.intento > 0 && !estado.mostrarSolucion;
@@ -1721,93 +1741,25 @@
       catch (e) { return (r.funcionReal || [])[0] || null; }
     });
   }
-  function nombreDeLaCadencia(res, cadena) {
-    const n = res.length;
-    if (n < 2) return null;
-    const u = res[n - 1], p = res[n - 2];
-    const gu = u.gradoReal, gp = p.gradoReal;
-    if (!gu || !gp) return null;
-    const par = nombreAcorde(gp, p.cifra) + ' – ' + nombreAcorde(gu, u.cifra);
-    let menor = false;
-    try { menor = Ejercicios.tonalidadEn(estado.ejercicio, n - 1).modo === 'menor'; } catch (e) { menor = false; }
-    const vRaiz = gp === 'V' && (p.cifra === '53' || p.cifra === '7+');
-    if (gu === 'I' && u.cifra === '53') {
-      if (vRaiz) return 'cadencia auténtica (' + par + ')';
-      if (gp === 'VII' && p.cifra === '6') return 'cadencia auténtica, con el VII6 (' + par + ')';
-      if (cadena[n - 2] === 'D') return 'acaba en la tónica, con la dominante invertida (' + par + ')';
-      if (cadena[n - 2] === 'S') return 'cadencia plagal (' + par + ')';
-    }
-    if (gu === 'I' && u.cifra === '6') return 'acaba en la tónica en primera inversión (' + par + ')';
-    if (gu === 'V') {
-      if (menor && gp === 'IV' && p.cifra === '6') return 'semicadencia frigia (' + par + ')';
-      return 'semicadencia: acaba en la dominante (' + par + ')';
-    }
-    if (cadena[n - 2] === 'D' && (gu === 'VI' || (gu === 'IV' && u.cifra === '6'))) return 'cadencia rota (' + par + ')';
-    return null;
-  }
-  function esquemaDelAlumno() {
-    const res = estado.resultados || [];
-    if (!res.length) return null;
-    const cadena = cadenaDeFunciones(res);
-    if (!cadena.some(f => f)) return null;
-    /* Una barra donde cambia el tono: las funciones de después ya no son del mismo tono
-       que las de antes, y sin la marca el esquema engaña. */
-    let tons = null;
-    try { tons = res.map((x, i) => Ejercicios.tonalidadEn(estado.ejercicio, i)); } catch (e) { tons = null; }
-    const nuevo = i => !!(tons && i > 0 && !Teoria.mismaTonalidad(tons[i - 1], tons[i]));
-    const une = (lista, sep) => lista.reduce((a, x, i) => a + (i ? (nuevo(i) ? ' | ' : sep) : '') + x, '');
-    return {
-      cadena,
-      texto: une(cadena.map(f => (f ? Teoria.textoFuncion(f) : '·')), ' – '),
-      dicho: une(cadena.map(f => (f ? (Teoria.NOMBRE_FUNCION[f] || f) : 'sin contestar')), ', ').replace(/ \| /g, '; y en el tono nuevo, '),
-      cadencia: nombreDeLaCadencia(res, cadena)
-    };
-  }
+  /* ---------- LA EXPLICACIÓN HABLADA (decisión 121, rehecha el 12/12/2026) ----------
+     Aquí vivía un comentario que la aplicación armaba nota a nota —«Dos de tres acordes
+     correctos. Tu armonización hace tónica, dominante, tónica. Nota 2, sol: el acorde que
+     has puesto no vale aquí»—, con sus ayudantes `textoDeLosErrores`, `esquemaDelAlumno` y
+     `nombreDeLaCadencia`. Diego lo retiró entero: «muy poco útil y muy máquina y poco
+     humano […] lo único que dice sobre la nota 2 no añade nada al cuadrado rojo. Es un
+     resto de una etapa previa».
 
-  /* ---------- La explicación hablada (decisión 121) ----------
-     El texto que se lee no es un resumen aparte: son los mismos motivos que la
-     corrección escribe. Lo que NO se dice es la respuesta modelo, para no cantarle la
-     solución al alumno mientras aún puede volver a intentarlo; el modelo lo tiene en
-     pantalla cuando pulsa «Ver la solución». */
-  const MAX_DICHOS = 5;         // errores que se leen antes de resumir «y N más»
-  function textoDeLosErrores() {
-    const res = estado.resultados || [];
-    if (!res.length) return '';
-    const notas = Reglas.notasDe(estado.ejercicio);
-    const n = res.length;
-    const aciertos = res.filter(r => r.ok).length;
-    const partes = [aciertos + ' de ' + n + ' acordes correctos.'];
-    const esq = esquemaDelAlumno();
-    if (esq) partes.push('Tu armonización hace ' + esq.dicho + '.' + (esq.cadencia ? ' Es una ' + esq.cadencia.split(' (')[0] + '.' : ''));
-    const rm = estado.resultadoMod;
-    if (rm && rm.partida && !rm.partida.bien) partes.push(rm.partida.suya ? 'La tonalidad de partida no es la que has marcado.' : 'Falta marcar la tonalidad en la que empieza el fragmento.');
-    if (rm && !rm.ok && rm.info.some(x => !x.bien)) partes.push(rm.info.some(x => x.idx === undefined) ? 'Falta marcar el cambio de tonalidad.' : 'El cambio de tonalidad no está bien marcado.');
-    const malas = [];
-    res.forEach((r, i) => {
-      if (r.ok) return;
-      let que;
-      if (!r.okEnlace) que = r.enlace;
-      else if (!r.okCifra) que = r.porQue || 'el acorde que has puesto no vale aquí';
-      else if (!(r.okRomano && r.okRomano2)) que = 'el acorde está bien, pero no su sonido fundamental';
-      else if (!(r.okFuncion && r.okFuncion2)) que = 'el acorde está bien, pero no su función tonal';
-      else return;
-      malas.push('Nota ' + (i + 1) + ', ' + Teoria.nombreEs(Teoria.nota(notas[i])) + ': ' + que + '.');
-    });
-    malas.slice(0, MAX_DICHOS).forEach(x => partes.push(x));
-    if (malas.length > MAX_DICHOS) partes.push('Y ' + (malas.length - MAX_DICHOS) + ' notas más con algún error.');
-    const avisos = (estado.avisosRespuesta || []).map(a => a.texto).filter(x => x);
-    if (avisos.length) {
-      partes.push('En la conducción de voces:');
-      avisos.slice(0, 3).forEach(x => partes.push(x.replace(/\s*\(\d+→\d+\)/, '') + '.'));
-      if (avisos.length > 3) partes.push('Y ' + (avisos.length - 3) + ' avisos más.');
-    }
-    if (aciertos === n && !avisos.length && (!rm || rm.ok)) partes.push('Está todo bien.');
-    return partes.join(' ');
-  }
-  function leerErrores() {
-    if (!Voz.hay()) return;
-    parar();                       // que no se pisen la voz y el instrumento
-    Voz.decir(textoDeLosErrores());
+     Lo que se lee ahora es EL GLOBO, que es lo mismo que se está mirando: qué falla ahí,
+     qué grado del bajo es y —con la solución a la vista— qué acordes suele llevar y cómo
+     se llama eso. Arranca a los dos segundos de aparecer y se silencia con la casilla. */
+  function leerGloboEjercicio() {
+    clearTimeout(estado.relojVoz);
+    if (!Voz.hay() || !estado.leerErrores) return;
+    estado.relojVoz = setTimeout(() => {
+      const cont = $('#partitura');
+      const dicho = cont && cont.vozTexto;
+      if (dicho && estado.corregido) Voz.decir(dicho);
+    }, 2000);
   }
 
   function corregir() {
@@ -1946,7 +1898,7 @@
     estado.mostrarSolucion = todoBien || !estado.reintentos;
     pintar();
     pintarResultado();
-    if (estado.leerErrores) leerErrores();
+    leerGloboEjercicio();              // la casilla manda: si está apagada, no dice nada
     anotarFicha();
   }
 
@@ -2003,6 +1955,122 @@
     estado.notasAviso = null;
     pintar();
     pintarResultado();
+    leerGloboEjercicio();              // ahora el globo dice la regla entera: merece oírse
+  }
+
+  /* =====================================================================================
+     EL GLOBO DEL EJERCICIO (Diego, 12/12/2026)
+
+     «Quizá sea más útil mostrar el feedback al terminar cada fragmento que al final del
+     todo. […] Lo mejor de aquel feedback con lo mejor de este: ir al grano del error y su
+     explicación sin palabras no pertinentes; llevar la atención a las notas del bajo en
+     circulitos y relacionarlo con los acordes sobre ellas.»
+
+     Son dos momentos distintos, y es lo que separa esta pantalla del informe final:
+       · AL COMPROBAR el alumno todavía puede arreglarlo, así que el globo señala qué clase
+         de error es y hacia dónde mirar en el bajo, pero NO da el acorde: sería resolverle
+         el ejercicio.
+       · AL VER LA SOLUCIÓN ya no hay nada que proteger, y entonces sale la explicación
+         entera —la regla por grados del bajo y el nombre de la técnica—, igual que en el
+         informe pero sobre su propio fragmento y en su propio tono.
+     ===================================================================================== */
+  function gradoDelBajoEn(i) {
+    try {
+      const ej = estado.ejercicio;
+      const bajos = estado.modoEj === 'soprano' ? (estado.bajos || []) : Reglas.notasDe(ej);
+      const n = bajos[i];
+      if (!n) return '';
+      let ton = ej.tonalidad;
+      try { ton = Ejercicios.tonalidadEn(ej, i); } catch (e) { /* la inicial */ }
+      return Teoria.textoGrado(Teoria.nota(n), ton) || '';
+    } catch (e) { return ''; }
+  }
+
+  function queFallaEn(i) {
+    const r = (estado.resultados || [])[i];
+    if (!r) return 'Aquí hay algo que revisar.';
+    const malos = [];
+    if (!r.okCifra) malos.push('el cifrado');
+    if (!r.okRomano || !r.okRomano2) malos.push('la fundamental');
+    if (!r.okFuncion) malos.push('la función');
+    if (!r.okEnlace) malos.push('el enlace');
+    if (!malos.length) return 'Aquí el enlace de las voces no sale bien.';
+    return 'Aquí falla ' + (malos.length > 1 ? malos.slice(0, 2).join(' y ') : malos[0]) + '.';
+  }
+
+  /* La técnica que ENCIERRA el acorde fallado, la más corta de las que lo contienen: es la
+     que explica qué pinta ahí ese acorde. */
+  function tecnicaEn(i) {
+    const t = (estado.tecnicas || []).filter(x => x && x.clase !== 'fallo' && x.desde <= i && i <= x.hasta);
+    if (!t.length) return null;
+    return t.slice().sort((a, b) => (a.hasta - a.desde) - (b.hasta - b.desde))[0];
+  }
+
+  /* «En el bajo, ① – ② – ③ suele llevar I – V⁺⁶ – I⁶», con los acordes de la solución y los
+     grados del bajo de su propio fragmento. */
+  function reglaDelEjercicio(desde, hasta) {
+    try {
+      const pares = paresSolucion();
+      const gr = [], ac = [], acVoz = [];
+      for (let i = desde; i <= hasta; i++) {
+        const g = gradoDelBajoEn(i);
+        if (!g) return null;
+        gr.push(g);
+        const p = pares[i] || {};
+        const rom = p.romano || gradoModeloEn(i) || '';
+        if (!rom) return null;
+        const et = (Teoria.CIFRADOS[p.cifra] || {}).etiqueta || '';
+        const txt = et && et !== '—' ? rom + ' ' + et : rom;
+        ac.push(cifraHtml(txt));
+        acVoz.push(txt);
+      }
+      const lista = gr.map(hablado);
+      const grados = lista.length > 1
+        ? lista.slice(0, -1).join(', ') + ' y ' + lista[lista.length - 1] : lista[0];
+      return {
+        html: 'En el bajo, <b>' + gr.map(enCirculo).join(' – ') + '</b> suele llevar '
+          + ac.join(' <span class="une">–</span> ') + '.',
+        voz: 'En el bajo, los grados ' + grados + ' suelen llevar ' + acVoz.join(', ') + '.'
+      };
+    } catch (e) { return null; }
+  }
+
+  function globoEjercicio() {
+    const k = estado.fallo;
+    if (!estado.corregido || !(k >= 0)) return null;
+    const ver = [queFallaEn(k)], dir = [queFallaEn(k)];
+    const g = gradoDelBajoEn(k);
+    if (!estado.mostrarSolucion) {
+      if (g) {
+        ver.push('Esa nota del bajo es el grado <b>' + enCirculo(g) + '</b>: mira qué acorde le toca.');
+        dir.push('Esa nota del bajo es el grado ' + hablado(g) + '. Mira qué acorde le toca.');
+      }
+    } else {
+      const t = tecnicaEn(k);
+      const n = (estado.resultados || []).length;
+      const desde = t ? t.desde : Math.max(0, k - 1);
+      const hasta = t ? t.hasta : Math.min(n - 1, k + 1);
+      const r = reglaDelEjercicio(desde, hasta);
+      if (r) { ver.push(r.html); dir.push(r.voz); }
+      const nombre = seLlama(t);
+      if (nombre) { ver.push(nombre); dir.push(nombre); }
+    }
+    return {
+      html: ver.map(x => '<span class="renglon">' + x + '</span>').join(''),
+      voz: paraDecir(dir.join(' '))
+    };
+  }
+
+  function pintarGloboEjercicio() {
+    const cont = $('#partitura');
+    if (!cont) return;
+    const viejo = cont.querySelector('.globo-fallo');
+    if (viejo) viejo.remove();
+    cont.vozTexto = null;
+    const g = globoEjercicio();
+    if (!g) return;
+    globoDelFallo(cont, g.html, g.voz);
+    cont.vozTexto = g.voz;             // lo que leerá la voz, si está encendida
   }
 
   function pintarResultado() {
@@ -2011,8 +2079,11 @@
     const n = res.length;
     const aciertos = res.filter(r => r.ok).length;
     const caja = $('#resultado');
-    const pct = Math.round(100 * aciertos / n);
-    let html = '<h2>' + aciertos + ' de ' + n + ' acordes correctos <span class="pct">(' + pct + ' %' + (estado.intento > 1 ? ' · intento ' + estado.intento : '') + ')</span></h2>';
+    /* FUERA EL RECUENTO (Diego, 12/12/2026: «esa estadística es poco humana»). Aquí abría
+       «5 de 8 acordes correctos (62 %)», que es lo mismo que ya quitamos del informe final:
+       la cifra delante tapa lo que viene detrás, y lo que viene detrás es lo único que
+       sirve para arreglarlo. */
+    let html = '';
     const enlacesMal = res.filter(r => !r.okEnlace).length;
     const porArreglar = (estado.avisosRespuesta || []).length;          // los que ha causado el alumno
     const vocesMal = Math.max((estado.avisosVoces || []).length, porArreglar);   // los que se dibujan en rojo
@@ -2026,21 +2097,17 @@
     if (enlacesMal) trozos.push('Enlaces incorrectos: ' + enlacesMal);
     if (vocesMal) trozos.push('Conducción de voces: ' + vocesMal + (vocesMal > 1 ? ' avisos' : ' aviso')
       + (porArreglar ? ' (' + porArreglar + ' por arreglar)' : '') + ' (notas en rojo)');
-    if (estado.intento > 1 && estado.primerIntento !== null) trozos.push('Al primer intento: ' + estado.primerIntento + ' de ' + n);
+    // «Al primer intento: 3 de 8» se fue con el recuento de arriba: es la misma estadística
     if (trozos.length) html += '<p class="desglose">' + trozos.join(' · ') + '</p>';
-    /* El renglón «Tu armonización: T – D – T · cadencia auténtica» se quitó del informe
-       (Diego, 28/9/2026): con las funciones pintadas en la partitura, la cadena se lee en
-       ella. El comentario hablado sí la sigue diciendo, que ahí no hay nada que mirar. */
-    // Que lo lea en voz alta, se haya marcado o no la casilla (decisión 121)
-    if (Voz.hay() && (aciertos < n || porArreglar))
-      html += '<p class="botonera-voz">'
-        + '<button type="button" id="btn-leer" class="boton-pequeno" title="Lee en voz alta el comentario de cada nota que falla">▶ Escuchar el comentario</button>'
-        /* La casilla, JUNTO A SU BOTÓN y no en la botonera de arriba: es la misma cosa
-           —una automática y la otra a petición— y separarlas obligaba a buscarla
-           (Diego, 28/9/2026). */
-        + '<label class="control junto-a-voz" title="Al comprobar, el comentario se escucha solo, sin tener que pedirlo">'
-        + '<input id="leer-errores" type="checkbox"' + (estado.leerErrores ? ' checked' : '') + '><span>Lectura automática del comentario al comprobar</span></label>'
-        + '</p>';
+    /* LA CASILLA DE LA VOZ, SOLA (Diego, 12/12/2026). Aquí estaba «▶ Escuchar el
+       comentario» con su casilla de lectura automática; el comentario se retiró —ver
+       `leerGloboEjercicio`— y lo que se lee ahora es el globo, que ya trae su propio
+       «🔊 Repetir». De aquella pareja queda solo el interruptor, que es la misma casilla
+       que hay en el informe del final de la ficha y el mismo ajuste guardado. */
+    if (Voz.hay() && estado.fallo >= 0)
+      html += '<label class="control leer-globo" title="La explicación del globo se escucha sola al comprobar">'
+        + '<input id="leer-errores" type="checkbox"' + (estado.leerErrores ? ' checked' : '')
+        + '><span>Leer la explicación en voz alta</span></label>';
     // Modulación
     const rm = estado.resultadoMod;
     if (rm) {
@@ -2079,9 +2146,16 @@
         ? 'las notas ' + notasArreglar.slice(0, -1).join(', ') + ' y ' + notasArreglar[notasArreglar.length - 1]
         : 'la nota ' + notasArreglar[0];
       const queArreglar = (porArreglar > 1 ? 'hay ' + porArreglar + ' errores de conducción de voces' : 'hay un error de conducción de voces') + ' en ' + listaNotas;
+      /* ALIGERADA (Diego, 12/12/2026). Decía «Las casillas en rojo tienen algún error. Toca
+         cualquier casilla —también las verdes— para cambiarla, y vuelve a pulsar
+         Comprobar», y con el globo delante eso ya solo era instrucción de manejo. Queda lo
+         justo, y lo que el globo NO cubre: los avisos de conducción de voces, que no están
+         en una casilla sino entre dos acordes. */
+      const rojo = '<span class="ref-mal">rojo</span>';
       html += '<p>' + (respuestasBien
-        ? 'Los sonidos fundamentales y los cifrados interválicos están bien, pero en la armonización que producen ' + queArreglar + '. Pulsa esas notas en el pentagrama (están en <span class="ref-mal">rojo</span>) para ver por qué, y prueba otro de los cifrados admitidos.'
-        : 'Las casillas en rojo tienen algún error' + (hayQueArreglar ? ', y en la armonización ' + queArreglar : '') + '. Toca cualquier casilla —también las verdes— para cambiarla, y vuelve a pulsar «Comprobar».')
+        ? 'Tus respuestas están bien, pero ' + queArreglar + '. Pulsa esas notas en ' + rojo + ' y prueba otro cifrado.'
+        : 'Cambia lo que quieras —también las casillas verdes— y vuelve a comprobar.'
+          + (hayQueArreglar ? ' Además, ' + queArreglar + ': púlsalas en ' + rojo + '.' : ''))
         + '</p>'
         + '<div class="botonera botonera-resultado">'
         + '<button type="button" id="btn-solucion">Ver la solución</button></div>';
@@ -2094,37 +2168,21 @@
          es justo donde NO está la corrección. Ahora una frase manda mirar el pentagrama y
          explica qué significa cada color; el detalle nota a nota, que es lo único que la
          lista tenía de suyo, sigue en «Escuchar el comentario». */
-      const fallos = res.map((r, i) => (r.ok ? 0 : i + 1)).filter(Boolean);
+      /* UNA LÍNEA, NO UN PÁRRAFO (Diego, 12/12/2026: «conviven, pero aligera muchísimo “Mira
+         el pentagrama: ahí está…”. Una línea breve»). Lo que explicaba este párrafo —dónde
+         está el fallo y por qué va ahí ese acorde— lo dice ahora el globo, colgado del
+         acorde. Aquí queda solo la leyenda de los colores, que el globo no puede dar. */
+      const fallos = res.filter(r => !r.ok).length;
       const naranja = '<span class="ref-cambio">naranja</span>';
-      const partes = ['<b>Mira el pentagrama</b>:'];
-      if (fallos.length) {
-        // Las lecturas que este ejercicio pide, que son las que lleva el renglón naranja
-        const lect = [];
-        if (estado.modoFun) lect.push('su función');
-        if (pideGrado()) lect.push('su sonido fundamental');
-        lect.push('su cifrado interválico');
-        const lectTexto = lect.length > 1 ? lect.slice(0, -1).join(', ') + ' y ' + lect[lect.length - 1] : lect[0];
-        const donde = fallos.length === n ? 'cada nota'
-          : fallos.length === 1 ? 'la nota ' + fallos[0]
-          : 'las notas ' + fallos.slice(0, -1).join(', ') + ' y ' + fallos[fallos.length - 1];
-        partes.push('ahí está el ejercicio resuelto.');
-        partes.push('Lo que pone la solución va en ' + naranja + ': bajo ' + donde + ', ' + lectTexto
-          + '; y, en la partitura, ' + (estado.modoEj === 'cifrar'
-            ? 'los acordes que no analizaste bien.'
-            : 'las notas que por eso cambian.'));
-        if (fallos.length < n) partes.push('Donde acertaste se queda tu acorde, aunque el modelo prefiriese otro de los admitidos.');
-      } else {
-        /* Caso raro pero real: las respuestas están todas bien y lo que la solución arregla
-           es la conducción de voces. Entonces no hay nada en naranja, y prometerlo sería
-           mandar al alumno a buscar lo que no está. */
-        partes.push('los sonidos fundamentales y los cifrados interválicos están todos bien; lo que la solución arregla es la armonización que producen.');
-      }
-      partes.push('Las casillas siguen diciendo lo tuyo: en <span class="ref-bien">verde</span> lo que acertaste, en <span class="ref-mal">rojo</span> lo que no.');
+      const partes = [fallos
+        ? 'En ' + naranja + ', la solución.'
+        : 'Tus respuestas están bien; la solución arregla el enlace de las voces.'];
+      partes.push('En <span class="ref-bien">verde</span> lo que acertaste y en <span class="ref-mal">rojo</span> lo que no.');
       /* El porqué no se cuenta aquí: se ofrece (decisión 154). Y solo si de verdad hay
          alguno que enseñar —el motor no razona todos los acordes—, que prometer una ayuda
          que no aparece es peor que no ofrecerla. */
       if ((estado.filaSolucion || []).some(s => s && s.porque))
-        partes.push('Pon el ratón sobre un cifrado ' + naranja + ' —o tócalo— y te dice por qué va ahí.');
+        partes.push('Toca un cifrado ' + naranja + ' y te dice por qué va ahí.');
       html += '<p class="mira-partitura">' + partes.join(' ') + '</p>';
     }
     // En una ficha, el paso al ejercicio siguiente (o al resumen) va siempre a la vista
@@ -2146,15 +2204,17 @@
     const be = $('#btn-errores'), bs = $('#btn-solucion');
     if (be) be.addEventListener('click', corregirErrores);
     if (bs) bs.addEventListener('click', verSolucion);
-    const bv = $('#btn-leer');
-    if (bv) bv.addEventListener('click', () => { if (Voz.hablando()) Voz.parar(); else leerErrores(); });
     /* La casilla vive dentro del informe, así que nace y muere con él: su escucha se
        conecta aquí cada vez, no una sola vez al arrancar. */
     const cv = $('#leer-errores');
     if (cv) cv.addEventListener('change', ev => {
       estado.leerErrores = ev.target.checked;
       try { localStorage.setItem('armonizar.voz', estado.leerErrores ? '1' : '0'); } catch (e) { /* nada */ }
-      if (estado.leerErrores && estado.corregido) leerErrores();
+      clearTimeout(estado.relojVoz);
+      if (!estado.leerErrores) { Voz.parar(); return; }
+      // Al encenderla con el globo delante, lo lee ya, sin esperar a la próxima corrección
+      const cont = $('#partitura');
+      if (cont && cont.vozTexto && estado.corregido) Voz.decir(cont.vozTexto);
     });
     const bf = $('#btn-ficha-sig');
     if (bf) bf.addEventListener('click', siguienteDeFicha);
@@ -2413,8 +2473,9 @@
      I – V⁺⁶ – I⁶. Se llama prolongación de la tónica: se sale de ella y se vuelve a ella…».
      El texto es el de `tecnicas.js` —el mismo que ya leen en los cuadros del ejercicio—,
      sin la cabeza de acordes, que aquí la tienen delante en la propia partitura. */
-  function comoSeLlama(f, proto, modo) {
-    const t = tecnicasDe(f, proto, modo)[0];
+  function comoSeLlama(f, proto, modo) { return seLlama(tecnicasDe(f, proto, modo)[0]); }
+
+  function seLlama(t) {
     if (!t || !t.nombre) return '';
     const n = String(t.nombre);
     const nombre = n.charAt(0).toLowerCase() + n.slice(1);
@@ -2573,7 +2634,7 @@
   /* La lectura arranca DOS SEGUNDOS después de abrir: da tiempo a mirar la partitura antes
      de que empiece a hablar, y si cierra el desplegable antes, no llega a sonar. */
   function leerGlobo(caja) {
-    if (!caja || !caja.vozTexto || !Voz.hay()) return;
+    if (!caja || !caja.vozTexto || !Voz.hay() || !estado.leerErrores) return;
     clearTimeout(caja.relojVoz);
     caja.relojVoz = setTimeout(() => {
       if (!caja.hidden) Voz.decir(caja.vozTexto);
@@ -2666,6 +2727,14 @@
           + '<button type="button" class="boton-pequeno" data-porque="' + i + '">Ver por qu\u00e9</button></div>'
           + '<div class="porque" id="porque-' + i + '" hidden></div>';
       });
+      /* EL INTERRUPTOR DE LA VOZ, AQUÍ (Diego, 12/12/2026). Es la misma casilla que hay en
+         la corrección de cada ejercicio —el mismo ajuste, guardado en el mismo sitio—, pero
+         puesta donde está lo que se lee: si no, hay que acordarse de dónde estaba. */
+      if (Voz.hay()) {
+        h += '<label class="control leer-globo" title="Al abrir «Ver por qué», la explicación se escucha sola">'
+          + '<input id="leer-explicacion" type="checkbox"' + (estado.leerErrores ? ' checked' : '')
+          + '><span>Leer la explicación en voz alta</span></label>';
+      }
     }
     /* Enviar exige haber terminado la práctica entera (decisión 64): así todas las
        filas que le llegan al profesor miden lo mismo. Sin formulario configurado, o
@@ -2728,6 +2797,15 @@
       } else if (!caja.dataset.pintado && formulasInforme[k]) pintarPorque(caja, formulasInforme[k]);
       else leerGlobo(caja);              // al volver a abrirlo, lo vuelve a leer
     }));
+    const cv = $('#leer-explicacion');
+    if (cv) cv.addEventListener('change', ev => {
+      estado.leerErrores = ev.target.checked;
+      try { localStorage.setItem('armonizar.voz', estado.leerErrores ? '1' : '0'); } catch (e) { /* nada */ }
+      if (!estado.leerErrores) { Voz.parar(); return; }
+      // Al encenderla con una explicación abierta, se lee esa misma, sin esperar a la próxima
+      const abierta = [...document.querySelectorAll('.porque')].find(c => !c.hidden && c.vozTexto);
+      if (abierta) Voz.decir(abierta.vozTexto);
+    });
     if (campo) {
       try { campo.value = localStorage.getItem('armonizar.alumno') || ''; } catch (e) { /* nada */ }
       Registro.fijarAlumno(campo.value);
