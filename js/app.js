@@ -2526,10 +2526,14 @@
      sonaba rara en castellano. Ahora cada estado dice en qué punto está la realización
      respecto del dragón que la tiene sujeta con la pezuña, y si falta poco se añade cuánto.
      Los textos son de Diego. */
+  /* SIN METÁFORA (Diego, 12/12/2026). Las leyendas de las garras no se entendían —se lo
+     dijo una compañera de primaria—, y mientras no tengamos la estampa del dragón con la
+     carpeta bajo la pezuña no hay imagen que las sostenga. Vuelven a hablar de lo único
+     que el alumno necesita saber: si ha superado la ficha o no. */
   const DICE_DRAGON = [
-    'Todavía en las garras del dragón: repite la ficha.',
-    'Empiezas a soltarte de las garras del dragón.',
-    '¡Casi libre de las garras del dragón!'
+    'Todavía no has superado la ficha.',
+    'Vas mejorando, pero aún no la superas.',
+    'Ya casi la superas.'
   ];
   /* EL DRAGÓN, COMO CAPITULAR (Diego, 12/12/2026: «un poco más grande, sirviendo como letra
      capital o encabezado de su leyenda y de los dos siguientes renglones —los resultados y
@@ -2538,7 +2542,7 @@
   function bloqueDragon(nota, liston, superada, falta, dentro) {
     if (liston === null || nota === null) return '';
     let img, dice;
-    if (superada) { img = 4; dice = '<b>\u00a1Libre!</b> Ya puedes enviar tu realizaci\u00f3n.'; }
+    if (superada) { img = 4; dice = '<b>\u00a1Ficha superada!</b> Ya puedes enviarla al profesor.'; }
     else {
       const p = Math.max(0, Math.min(1, nota / liston));
       img = p < 0.55 ? 1 : (p < 0.85 ? 2 : 3);
