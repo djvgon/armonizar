@@ -590,10 +590,31 @@
      que guarda el registro de la práctica. Prefiere el del modo que se le pida (el del
      fragmento en que falló) y, si no, el primero que cuadre.
      ===================================================================================== */
+  /* QUÉ NOTA DEL ACORDE VA EN EL BAJO: 0 fundamental, 1 tercera, 2 quinta, 3 séptima. Con
+     esto se puede buscar «a la segunda» (12/12/2026, Diego: «¿por qué en la segunda técnica
+     que ha fallado no se muestra fragmento musical?»). Su fórmula acababa en V y la del
+     cuaderno en V7: para la posición del bajo son lo mismo, y es la regla que ya usa
+     `Tecnicas.mismoAcorde` —la tríada que gana o suelta su séptima no es otro acorde—. La
+     INVERSIÓN sí se respeta, porque es justamente lo que están aprendiendo. */
+  const POSICION = { '53': 0, '7+': 0, '7': 0, '6': 1, '65d': 1, '65': 1, '64': 2, '+6': 2, '43': 2, '+4': 3, '42': 3 };
+
   function buscar(romanos, cifras, modo, tema) {
+    const estricta = buscarCon(romanos, cifras, modo, tema, null);
+    if (estricta) return estricta;
+    const laxa = buscarCon(romanos, cifras, modo, tema, POSICION);
+    if (laxa) laxa.aproximado = true;
+    return laxa;
+  }
+
+  function buscarCon(romanos, cifras, modo, tema, porPosicion) {
     if (!datos || !Array.isArray(romanos) || !romanos.length) return null;
     const limpio = x => String(x == null ? '' : x).split(' = ').pop().trim();
-    const clave = (r, c) => limpio(r) + '|' + limpio(c);
+    const clave = (r, c) => {
+      const cf = limpio(c);
+      if (!porPosicion) return limpio(r) + '|' + cf;
+      const p = porPosicion[cf];
+      return limpio(r) + '|' + (p === undefined ? cf : 'p' + p);
+    };
     const pedido = romanos.map((r, i) => clave(r, cifras[i]));
     const deProto = p => (Array.isArray(p.romanos) && Array.isArray(p.cifras)
       && p.romanos.length === p.cifras.length)

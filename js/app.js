@@ -2329,7 +2329,7 @@
         const i = desde + j;
         const v = proto.voces && proto.voces[i];
         const n = sop && v && v.length ? v[v.length - 1] : b;
-        return enCirculo(Teoria.textoGrado(Teoria.nota(n), proto.ton));
+        return Teoria.textoGrado(Teoria.nota(n), proto.ton);     // «1», «♯7»…
       });
     } catch (e) { return null; }
   }
@@ -2348,8 +2348,39 @@
     const ac = acordesDelProto(proto, desde, hasta);
     if (!g || !ac) return '';
     const voz = modoPractica === 'soprano' ? 'la soprano' : 'el bajo';
-    return 'En ' + voz + ', <b>' + g.join(' – ') + '</b> suele llevar ' + ac + '.';
+    return 'En ' + voz + ', <b>' + g.map(enCirculo).join(' – ') + '</b> suele llevar ' + ac + '.';
   }
+
+  /* ---- LO MISMO, PARA DECIRLO (Diego, 12/12/2026) ----
+     `Voz.comoSuena` ya sabe pronunciar los grados y las cifras —«V +6» es «quinto grado más
+     seis»—, pero necesita verlos SEPARADOS y en texto llano: el globo los escribe con el
+     romano y la cifra pegados y los grados en circulitos, que el sintetizador no lee. Así
+     que la frase hablada se arma aparte, no se saca de la pantalla. */
+  function hablado(g) {
+    return String(g).replace(/^♯(\d)/, '$1 sostenido').replace(/^♭(\d)/, '$1 bemol');
+  }
+  function laReglaVoz(proto, modoPractica, desde, hasta) {
+    const g = vozDada(proto, modoPractica, desde, hasta);
+    if (!g || !g.length) return '';
+    let ac = '';
+    try {
+      ac = proto.romanos.slice(desde, hasta).map((r, j) => {
+        const et = (Teoria.CIFRADOS[proto.cifras[desde + j]] || {}).etiqueta || '';
+        return et && et !== '—' ? r + ' ' + et : r;
+      }).join(', ');
+    } catch (e) { return ''; }
+    const voz = modoPractica === 'soprano' ? 'la soprano' : 'el bajo';
+    const lista = g.map(hablado);
+    const grados = lista.length > 1
+      ? lista.slice(0, -1).join(', ') + ' y ' + lista[lista.length - 1]
+      : lista[0];
+    return 'En ' + voz + ', los grados ' + grados + ' suelen llevar ' + ac + '.';
+  }
+  /* Para decirlo: fuera las etiquetas y fuera la raya larga, que `Voz` lee como «en estado
+     fundamental» —es la cifra del acorde sin cifrar— y dejaba frases como «la dominante no
+     cadencia en estado fundamental adorna». Visto al oírla. */
+  const paraDecir = h => String(h).replace(/<[^>]+>/g, '')
+    .replace(/\s*—\s*/g, ', ').replace(/\s+/g, ' ').trim();
 
   function dondeFalla(f) {
     const k = peorAcorde(f);
@@ -2415,10 +2446,20 @@
      rodeara el fallo con un recuadro y que la explicaci\u00f3n estuviera escrita en una ventana
      flotante al lado del cuadro\u00bb). Va debajo de la partitura, alineada con el cuadro y con
      el pico apunt\u00e1ndolo: al lado del acorde, pero sin taparlo. */
-  function globoDelFallo(pent, html) {
+  function globoDelFallo(pent, html, texto) {
     const g = document.createElement('div');
     g.className = 'globo-fallo';
     g.innerHTML = '<span class="pico"></span><span class="dice">' + html + '</span>';
+    /* Con voz, un botón para repetirlo o callarlo: la lectura automática arranca sola a los
+       dos segundos, pero quien la quiera otra vez —o no la quiera— manda. */
+    if (texto && Voz.hay()) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'boton-pequeno hablar';
+      b.textContent = '🔊 Repetir';
+      b.addEventListener('click', () => { if (Voz.hablando()) Voz.parar(); else Voz.decir(texto); });
+      g.appendChild(b);
+    }
     pent.appendChild(g);
     const recuadro = pent.querySelector('.tecnica-fallo .tecnica-caja');
     if (!recuadro) return;
@@ -2457,10 +2498,13 @@
     const proto = hallazgo ? hallazgo.p : null;
     let conGlobo = false;                    // ¿se ha podido señalar el fallo en la partitura?
     caja.innerHTML = '';
-    if (proto && !hallazgo.exacto) {
+    if (proto && (hallazgo.aproximado || !hallazgo.exacto)) {
+      /* Si solo cuadra «a la segunda» —su V contra el V7 del cuaderno—, se dice que es la
+         más parecida y no que es la suya: no es lo mismo y ellos lo notan. */
       caja.insertAdjacentHTML('beforeend', '<p class="porque-aviso">'
-        + (hallazgo.dentro ? 'La estructura del cuaderno que llevas dentro es esta:'
-                           : 'Esta fórmula es un trozo de esta estructura del cuaderno:') + '</p>');
+        + (hallazgo.aproximado ? 'La estructura del cuaderno que más se parece es esta:'
+          : hallazgo.dentro ? 'La estructura del cuaderno que llevas dentro es esta:'
+            : 'Esta fórmula es un trozo de esta estructura del cuaderno:') + '</p>');
     }
     if (proto) {
       const fila = document.createElement('div');
@@ -2469,7 +2513,10 @@
       b.type = 'button';
       b.className = 'boton-pequeno sonar-formula';
       b.textContent = '\u25b6 Escuchar';
-      b.addEventListener('click', () => { try { Estructuras.tocar(proto, b); } catch (e) { /* sin sonido */ } });
+      b.addEventListener('click', () => {
+        Voz.parar();                     // que la voz no hable encima de los acordes
+        try { Estructuras.tocar(proto, b); } catch (e) { /* sin sonido */ }
+      });
       const pent = document.createElement('div');
       pent.className = 'porque-partitura';
       fila.appendChild(b);
@@ -2498,10 +2545,16 @@
           if (comoEs) trozos.push('<span class="renglon">' + comoEs + '</span>');
           /* La letra pequeña del cuaderno, de tercer renglón y solo cuando la estructura ES
              su fórmula: si solo la contiene, habla de algo más largo y despista. */
-          if (hallazgo.exacto && proto.variante && !/^la menor$/i.test(proto.variante)) {
+          if (hallazgo.exacto && !hallazgo.aproximado && proto.variante && !/^la menor$/i.test(proto.variante)) {
             trozos.push('<span class="renglon menor">' + proto.variante + '</span>');
           }
-          globoDelFallo(pent, trozos.join(''));
+          /* La misma explicación, para decirla en voz alta (Diego, 12/12/2026: «¿se podría
+             hacer que el texto del globo se leyera en voz alta, a los 2 segundos de
+             desplegar el “Ver por qué”?»). */
+          const dicho = paraDecir([queFalla(f.acordes[k]), laReglaVoz(proto, modoPractica, d0, d1),
+            comoEs].filter(Boolean).join(' '));
+          globoDelFallo(pent, trozos.join(''), dicho);
+          caja.vozTexto = dicho;
           conGlobo = true;
         }
       } catch (e) { pent.remove(); }
@@ -2514,6 +2567,17 @@
         + explicacion(f, proto, modo, !!(hallazgo && hallazgo.exacto)));
     }
     caja.dataset.pintado = '1';
+    leerGlobo(caja);
+  }
+
+  /* La lectura arranca DOS SEGUNDOS después de abrir: da tiempo a mirar la partitura antes
+     de que empiece a hablar, y si cierra el desplegable antes, no llega a sonar. */
+  function leerGlobo(caja) {
+    if (!caja || !caja.vozTexto || !Voz.hay()) return;
+    clearTimeout(caja.relojVoz);
+    caja.relojVoz = setTimeout(() => {
+      if (!caja.hidden) Voz.decir(caja.vozTexto);
+    }, 2000);
   }
 
   /* EL DRAGÓN (Diego, 12/12/2026). Lo que el alumno ha venido a saber es si repite o si
@@ -2531,9 +2595,11 @@
      carpeta bajo la pezuña no hay imagen que las sostenga. Vuelven a hablar de lo único
      que el alumno necesita saber: si ha superado la ficha o no. */
   const DICE_DRAGON = [
+    /* Sin pronombres (Diego, 12/12/2026): el alumno puede leer solo este renglón, y «ya casi
+       la superas» no tiene a qué referirse. Se nombra la ficha en los tres. */
     'Todavía no has superado la ficha.',
-    'Vas mejorando, pero aún no la superas.',
-    'Ya casi la superas.'
+    'Vas mejorando, pero aún no superas la ficha.',
+    'Ya casi superas la ficha.'
   ];
   /* EL DRAGÓN, COMO CAPITULAR (Diego, 12/12/2026: «un poco más grande, sirviendo como letra
      capital o encabezado de su leyenda y de los dos siguientes renglones —los resultados y
@@ -2617,15 +2683,18 @@
     /* Siempre con un decimal: «3,0 sobre 10», no «3 sobre 10», que al lado del listón
        —«hay que llegar al 9»— se leía como si fueran dos medidas distintas. */
     const nota1 = typeof r.nota10 === 'number' ? r.nota10.toFixed(1).replace('.', ',') : String(r.nota10).replace('.', ',');
-    h += '<p class="nota-informe menor">Nota: <b>' + nota1 + '</b> <span>sobre 10</span></p>';
+    /* La nota y el listón, en UN SOLO RENGLÓN (Diego, 12/12/2026): son la misma idea —cuánto
+       has sacado y cuánto hace falta—, y en dos párrafos parecían dos avisos distintos. */
+    let linea = 'Nota: <b>' + nota1 + '</b> <span>sobre 10</span>.';
+    if (hayForm && r.completa && !superada) {
+      linea += ' <span class="hace-falta">Para enviarla al profesor hay que llegar al <b>'
+        + String(liston).replace('.', ',') + '</b>. Al repetirla salen fragmentos nuevos y '
+        + 'cuenta tu mejor intento.</span>';
+    }
     /* El campo del nombre se quitó el 12/12/2026: los dos guiones de calificaciones
        identifican al alumno POR EL CORREO, y la pregunta del formulario no es obligatoria.
        El nombre que ya estuviera guardado en este navegador sigue viajando. */
-    if (hayForm && r.completa && !superada) {
-      h += '<p class="ayuda-informe">Para enviarla al profesor hay que llegar al <b>'
-        + String(liston).replace('.', ',') + '</b>. Al repetirla salen fragmentos nuevos y '
-        + 'cuenta tu mejor intento.</p>';
-    }
+    h += '<p class="nota-informe menor">' + linea + '</p>';
     h += '<div class="botonera botonera-resultado">'
       + (puedeEnviar ? '<button type="button" id="btn-informe-enviar" class="primario">Enviar al profesor</button>' : '')
       + '</div>';
@@ -2651,9 +2720,13 @@
       if (!caja) return;
       caja.hidden = !caja.hidden;
       b.textContent = caja.hidden ? 'Ver por qu\u00e9' : 'Ocultar';
-      // Se pinta la primera vez que se abre; al cerrarla, el sonido se para
-      if (caja.hidden) { try { Estructuras.parar(); } catch (e) { /* nada */ } }
-      else if (!caja.dataset.pintado && formulasInforme[k]) pintarPorque(caja, formulasInforme[k]);
+      // Se pinta la primera vez que se abre; al cerrarla se calla todo
+      if (caja.hidden) {
+        clearTimeout(caja.relojVoz);
+        Voz.parar();
+        try { Estructuras.parar(); } catch (e) { /* nada */ }
+      } else if (!caja.dataset.pintado && formulasInforme[k]) pintarPorque(caja, formulasInforme[k]);
+      else leerGlobo(caja);              // al volver a abrirlo, lo vuelve a leer
     }));
     if (campo) {
       try { campo.value = localStorage.getItem('armonizar.alumno') || ''; } catch (e) { /* nada */ }

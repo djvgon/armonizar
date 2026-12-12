@@ -460,6 +460,9 @@ svg.partitura .grado-cifra { font-family: Georgia, "Times New Roman", serif; fon
 /* La nota al final del informe (12/12/2026): deja de competir con lo que hay que repasar */
 .nota-informe.menor { margin: 16px 0 4px; font-size: .95rem; color: var(--tinta-suave); }
 .nota-informe.menor b { font-size: 1.15rem; color: var(--tinta); }
+/* El listón, en el mismo renglón que la nota y con su mismo tamaño */
+.nota-informe .hace-falta { font-size: inherit; color: inherit; }
+.nota-informe .hace-falta b { font-size: inherit; color: var(--tinta); }
 /* Lo que hay que repasar, que ahora abre el informe */
 .informe-foco { margin: 0 0 10px; font-size: 1.08rem; color: var(--tinta); line-height: 1.5; }
 .informe-foco b { color: var(--acento); }
@@ -525,6 +528,7 @@ h3.res { font-size: 1.02rem; font-weight: normal; margin: 20px 0 2px; }
 .globo-fallo .renglon { display: block; }
 .globo-fallo .renglon + .renglon { margin-top: 6px; }
 .globo-fallo .renglon.menor { color: var(--tinta-suave); font-size: .9em; }
+.globo-fallo .hablar { margin-top: 8px; font-size: .82rem; padding: 3px 9px; }
 .porque-variante { color: var(--tinta-suave); }
 .porque-espera { color: var(--tinta-suave); }
 @media (max-width: 719px) {
