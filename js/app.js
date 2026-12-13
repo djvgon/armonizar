@@ -2011,9 +2011,10 @@
   function reglaDelEjercicio(desde, hasta) {
     try {
       const pares = paresSolucion();
+      const donde = estado.modoEj === 'soprano' ? 'la melod\u00eda' : 'el bajo';
       const gr = [], ac = [], acVoz = [];
       for (let i = desde; i <= hasta; i++) {
-        const g = gradoDelBajoEn(i);
+        const g = gradoDadoEn(i);
         if (!g) return null;
         gr.push(g);
         const p = pares[i] || {};
@@ -2028,20 +2029,48 @@
       const grados = lista.length > 1
         ? lista.slice(0, -1).join(', ') + ' y ' + lista[lista.length - 1] : lista[0];
       return {
-        html: 'En el bajo, <b>' + gr.map(enCirculo).join(' – ') + '</b> suele llevar '
+        html: 'En ' + donde + ', <b>' + gr.map(enCirculo).join(' – ') + '</b> suele llevar '
           + ac.join(' <span class="une">–</span> ') + '.',
-        voz: 'En el bajo, los grados ' + grados + ' suelen llevar ' + acVoz.join(', ') + '.'
+        voz: 'En ' + donde + ', los grados ' + grados + ' suelen llevar ' + acVoz.join(', ') + '.'
       };
     } catch (e) { return null; }
+  }
+
+  /* El grado de la VOZ DADA en la nota i: el bajo, o la melodía en la armonización de
+     soprano —donde el bajo lo deduce la respuesta del alumno, y hablarle de «ese bajo»
+     sería hablarle de algo que él mismo ha puesto mal—. */
+  function gradoDadoEn(i) {
+    if (estado.modoEj !== 'soprano') return gradoDelBajoEn(i);
+    try {
+      const ej = estado.ejercicio, n = Reglas.notasDe(ej)[i];
+      if (!n) return '';
+      let ton = ej.tonalidad;
+      try { ton = Ejercicios.tonalidadEn(ej, i); } catch (e) { /* la inicial */ }
+      return Teoria.textoGrado(Teoria.nota(n), ton) || '';
+    } catch (e) { return ''; }
   }
 
   function globoEjercicio() {
     const k = estado.fallo;
     if (!estado.corregido || !(k >= 0)) return null;
     const ver = [queFallaEn(k)], dir = [queFallaEn(k)];
-    const g = gradoDelBajoEn(k);
+    const g = gradoDadoEn(k);
     if (!estado.mostrarSolucion) {
-      if (g) {
+      /* CADA MODO, SU PISTA (Diego, 13/12/2026: «no puede ser igual en las tres
+         modalidades»). Lo que sigue es lo mínimo para no hacer daño mientras se piensa
+         bien cada una:
+           · En AUDICIÓN no se nombra ningún grado: el bajo no se ve hasta el final, y
+             decir «es el grado 2» era chivar una nota en un ejercicio que es de oído.
+           · En la SOPRANO la voz dada es la melodía, y de ella es el grado que se dice. */
+      if (!bajoVisible()) {
+        ver.push('Vuelve a escuchar ese acorde antes de cambiarlo.');
+        dir.push('Vuelve a escuchar ese acorde antes de cambiarlo.');
+      } else if (estado.modoEj === 'soprano') {
+        if (g) {
+          ver.push('Esa nota de la melodía es el grado <b>' + enCirculo(g) + '</b>: mira qué acordes la contienen.');
+          dir.push('Esa nota de la melodía es el grado ' + hablado(g) + '. Mira qué acordes la contienen.');
+        }
+      } else if (g) {
         ver.push('Esa nota del bajo es el grado <b>' + enCirculo(g) + '</b>: mira qué acorde le toca.');
         dir.push('Esa nota del bajo es el grado ' + hablado(g) + '. Mira qué acorde le toca.');
       }
