@@ -1,6 +1,6 @@
 {
  "version": 1,
- "creado": "2026-10-28",
+ "creado": "2026-12-14",
  "fragmentos": [
   {
    "id": "A-5-01",
@@ -331,11 +331,14 @@
     "modulaciones": [],
     "respuestas": [
      [
-      "I|53"
+      "I|53",
+      "V|53",
+      "V|7+"
      ],
      [
       "V|53",
-      "V|7+"
+      "V|7+",
+      "I|53"
      ],
      [
       "I|53",
@@ -352,6 +355,7 @@
     "modo": "mayor",
     "alteraciones": 0,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53"
     ],
@@ -359,9 +363,9 @@
     "nivel": 1
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "0bdd5430ccd08f7d",
-   "tocado": "2026-10-16T22:23:11.902Z"
+   "tocado": "2026-12-14T16:24:48.562Z",
+   "cerrado": "2026-12-14",
+   "huella": "cf2ef66f8a43232e"
   },
   {
    "id": "A-5-04",
@@ -948,12 +952,12 @@
       "I|53"
      ],
      [
-      "V|7+",
-      "V|53"
-     ],
-     [
       "V|53",
       "V|7+"
+     ],
+     [
+      "V|7+",
+      "V|53"
      ],
      [
       "I|53"
@@ -969,6 +973,7 @@
     "modo": "mayor",
     "alteraciones": 0,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53",
      "7+"
@@ -977,9 +982,9 @@
     "nivel": 1
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "34ed0519d9c16fe2",
-   "tocado": "2026-10-16T22:23:11.902Z"
+   "tocado": "2026-12-14T16:26:47.168Z",
+   "cerrado": "2026-12-14",
+   "huella": "6ff7fcc997c597e2"
   },
   {
    "id": "A-5-09",
@@ -1568,11 +1573,14 @@
     "modulaciones": [],
     "respuestas": [
      [
-      "I|53"
+      "I|53",
+      "V|53",
+      "V|7+"
      ],
      [
       "V|53",
-      "V|7+"
+      "V|7+",
+      "I|53"
      ],
      [
       "I|53",
@@ -1589,6 +1597,7 @@
     "modo": "mayor",
     "alteraciones": 2,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53"
     ],
@@ -1596,9 +1605,9 @@
     "nivel": 1
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "42ec408dc02568bc",
-   "tocado": "2026-10-16T22:23:11.902Z"
+   "tocado": "2026-12-14T16:29:21.563Z",
+   "cerrado": "2026-12-14",
+   "huella": "4e9fe19c2988d74f"
   },
   {
    "id": "A-5-14",
@@ -2413,11 +2422,14 @@
     "modulaciones": [],
     "respuestas": [
      [
-      "I|53"
+      "I|53",
+      "V|53",
+      "V|7+"
      ],
      [
       "V|53",
-      "V|7+"
+      "V|7+",
+      "I|53"
      ],
      [
       "I|53",
@@ -2434,6 +2446,7 @@
     "modo": "menor",
     "alteraciones": 2,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53",
      "7+"
@@ -2442,9 +2455,9 @@
     "nivel": 2
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "0299ca01e6a78330",
-   "tocado": "2026-10-16T22:23:11.902Z"
+   "tocado": "2026-12-14T16:31:40.072Z",
+   "cerrado": "2026-12-14",
+   "huella": "524b3d1011d38d5b"
   },
   {
    "id": "A-5-21",
@@ -2535,7 +2548,9 @@
     "modulaciones": [],
     "respuestas": [
      [
-      "I|53"
+      "I|53",
+      "V|53",
+      "V|7+"
      ],
      [
       "V|53",
@@ -2555,6 +2570,7 @@
     "modo": "menor",
     "alteraciones": 0,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53"
     ],
@@ -2562,9 +2578,9 @@
     "nivel": 1
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "892d666a93168d6d",
-   "tocado": "2026-10-16T22:23:11.902Z"
+   "tocado": "2026-12-14T16:32:17.617Z",
+   "cerrado": "2026-12-14",
+   "huella": "c4ed1ed0b7c17ca3"
   },
   {
    "id": "A-5-22",
