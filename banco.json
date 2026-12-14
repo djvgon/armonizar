@@ -5112,7 +5112,8 @@
       "I|53"
      ],
      [
-      "I|53"
+      "I|53",
+      "I|6"
      ],
      [
       "V|53"
@@ -5128,6 +5129,7 @@
     "modo": "menor",
     "alteraciones": 0,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53",
      "6"
@@ -5136,8 +5138,9 @@
     "nivel": 2
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "dc913f26549c666f"
+   "tocado": "2026-12-14T16:44:03.301Z",
+   "cerrado": "2026-12-14",
+   "huella": "0792a1eb78ed005a"
   },
   {
    "id": "A-6-10",
@@ -5431,10 +5434,12 @@
       "VII|6"
      ],
      [
-      "I|53"
+      "I|53",
+      "I|6"
      ],
      [
-      "I|53"
+      "I|53",
+      "I|6"
      ],
      [
       "V|53",
@@ -5461,6 +5466,7 @@
     "modo": "menor",
     "alteraciones": 0,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53",
      "6"
@@ -5469,9 +5475,9 @@
     "nivel": 2
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "76f1f78bef92c390",
-   "tocado": "2026-10-02T07:01:48.823Z"
+   "tocado": "2026-12-14T16:45:29.152Z",
+   "cerrado": "2026-12-14",
+   "huella": "1699ee990787ac70"
   },
   {
    "id": "A-6-12",
@@ -5586,7 +5592,8 @@
       "I|53"
      ],
      [
-      "I|53"
+      "I|53",
+      "I|6"
      ],
      [
       "V|6",
@@ -5613,6 +5620,7 @@
     "modo": "mayor",
     "alteraciones": 0,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "6",
      "53",
@@ -5622,9 +5630,9 @@
     "nivel": 2
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "4e74af7c15102751",
-   "tocado": "2026-10-02T07:02:26.344Z"
+   "tocado": "2026-12-14T16:46:12.133Z",
+   "cerrado": "2026-12-14",
+   "huella": "0d70fe0515f8c2bc"
   },
   {
    "id": "A-6-13",
@@ -26106,7 +26114,6 @@
       "53"
      ],
      [
-      "65d",
       "6"
      ],
      [
@@ -26167,12 +26174,12 @@
       "I|6"
      ],
      [
+      "V|6",
       "V|65d",
       "I|53",
       "I|6",
       "V|53",
       "V|+6",
-      "V|6",
       "V|7+",
       "V|+4"
      ],
@@ -26221,14 +26228,14 @@
     "cuatro": false,
     "cifras": [
      "53",
-     "65d"
+     "6"
     ],
     "grados": [],
     "nivel": 2
    },
-   "tocado": "2026-10-09T06:43:05.427Z",
-   "cerrado": "2026-10-09",
-   "huella": "d3ec33f4a37c2e1f"
+   "tocado": "2026-12-14T16:49:39.696Z",
+   "cerrado": "2026-12-14",
+   "huella": "29b4d427ce8ec802"
   },
   {
    "id": "A-5-33",
