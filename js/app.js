@@ -2965,12 +2965,36 @@
      le tocaron —no basta el filtro, porque los saca al azar— y por cuál iba. */
   const CLAVE_FICHA = 'armonizar.ficha';
 
+  /* DE QUIÉN ES LA PRÁCTICA GUARDADA (18/12/2026). El navegador guarda dos cosas por
+     separado: la ficha —qué fragmentos tocaron y por cuál se va— y la práctica —lo
+     contestado, con su título y su fecha—. La ficha se guarda al abrirla; la práctica, al
+     primer «Comprobar». Entre lo uno y lo otro, la práctica guardada es todavía LA ANTERIOR,
+     de otra ficha o de otra vuelta de la misma. Si en ese rato la página se recargaba —un
+     móvil lo hace solo al volver de otra aplicación, o se escanea el QR otra vez—, la ficha
+     nueva se quedaba con la práctica vieja: «Continúas la ficha que dejaste a medias», y al
+     terminar el formulario decía «Tema 8 · Armonización de bajo», del día 9, en una ficha de
+     análisis del tema 7 (lo vio Diego en el envío de una alumna). Y repitiendo la misma
+     ficha, la segunda vuelta podía arrastrar la primera entera.
+     El arreglo: la ficha guardada apunta a SU práctica por la hora exacta en que empezó, que
+     no se repite, y solo se retoma si las dos coinciden. */
+  function marcaDePractica() {
+    try { const r = Registro.resumen(); return (r && r.fecha) || ''; } catch (e) { return ''; }
+  }
+  function esLaPracticaDe(g, p, lista) {
+    if (g.practica) return p.inicio === g.practica;
+    /* Guardado por una versión anterior, sin marca: vale si los ejercicios ya hechos son,
+       uno por uno y en orden, los primeros fragmentos de esta ficha. Así quien tenía una
+       ficha a medias al llegar el arreglo no la pierde. */
+    return p.ejercicios.every((x, i) => !!x && !!lista[i] && x.id === lista[i].id);
+  }
+
   function guardarFicha() {
     const f = estado.ficha;
     if (!f || !f.hash) return;
     try {
       localStorage.setItem(CLAVE_FICHA, JSON.stringify({
-        hash: f.hash, ids: f.lista.map(e => e.id), k: f.k, marcador: f.marcador
+        hash: f.hash, ids: f.lista.map(e => e.id), k: f.k, marcador: f.marcador,
+        practica: marcaDePractica()
       }));
     } catch (e) { /* sin almacenamiento: no se podrá reanudar, y no pasa nada */ }
   }
@@ -2987,6 +3011,8 @@
     if (!lista.every(e => Banco.estaCerrada(e))) return null;
     const p = Registro.recuperar();
     if (!p || p.tipo !== 'ficha' || !Array.isArray(p.ejercicios)) return null;
+    // La práctica guardada puede ser de otra ficha, o de otra vuelta de esta: entonces no se retoma
+    if (!esLaPracticaDe(g, p, lista)) return null;
     const k = p.ejercicios.length;
     if (k <= 0 || k >= lista.length) return null;        // ni empezada ni terminada: nada que reanudar
     Registro.restaurar(p);
