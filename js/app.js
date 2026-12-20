@@ -2278,9 +2278,26 @@
     cargar(Banco.ejercicio(f.lista[f.k], f.filtro, f.k));
     guardarFicha();                    // ya está cerrado el ejercicio anterior en el registro
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    /* El momento bueno para pasar a una versión nueva (20/12/2026): el ejercicio anterior ya
+       está guardado y el de ahora, en blanco. La ficha se retoma por este mismo ejercicio. */
+    if (typeof Version !== 'undefined') Version.revisar();
+  }
+
+  /* ¿SE PIERDE ALGO SI LA PÁGINA SE RECARGA AHORA? (20/12/2026). Lo pregunta `version.js`
+     antes de pasar a una versión nueva. Solo se deja con el ejercicio sin contestar ni
+     corregir, y nunca en la pantalla final: allí la práctica ya está terminada, una recarga
+     empezaría otra ficha y el envío al profesor se quedaría sin hacer. */
+  function nadaQuePerder() {
+    if (estado.enResumen || estado.corregido || estado.intento > 0) return false;
+    const vacia = a => !a || a.every(x => x === null || x === undefined);
+    if (!vacia(estado.respuestas) || !vacia(estado.romanos) || !vacia(estado.romanos2)) return false;
+    if (estado.modoFun === 'pedir' && (!vacia(estado.funciones) || !vacia(estado.funciones2))) return false;
+    if (estado.modoTon === 'pedir' && Object.keys(estado.marcas || {}).length) return false;
+    return true;
   }
 
   function resumenFicha() {
+    estado.enResumen = true;           // aquí la página ya no se recarga sola (ver nadaQuePerder)
     const f = estado.ficha;
     const m = f.marcador;
     const n = m.reduce((a, x) => a + (x ? x.n : 0), 0);
@@ -3086,6 +3103,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (typeof Version !== 'undefined') Version.cuando(nadaQuePerder);
     Envio.preparar();            // lee envio.json en segundo plano; si no está, no pasa nada
     rellenarSelector();
     if ($('#btn-estructuras')) $('#btn-estructuras').addEventListener('click', abrirEstructuras);
