@@ -129,6 +129,7 @@
     estado.resultadoMod = null;
     estado.intento = 0;
     estado.primerIntento = null;
+    estado.tocadas = null;   // son del ejercicio anterior, que podía tener menos notas
     estado.acertadas = Array.from({ length: n }, () => ({ cifra: false, romano: false, romano2: false, funcion: false, funcion2: false, tonalidad: false }));
     // Modulación: en modo 'completo' las marcas vienen dadas; en 'existe' las pone el alumno
     estado.modoTon = Ejercicios.tonalidades(ej);
