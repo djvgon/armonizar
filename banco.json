@@ -10960,10 +10960,12 @@
       "V|53",
       "V|65d",
       "V|6",
-      "V|7+"
+      "V|7+",
+      "V|+4"
      ],
      [
-      "I|53"
+      "I|53",
+      "I|6"
      ]
     ]
    },
@@ -10976,6 +10978,7 @@
     "modo": "mayor",
     "alteraciones": 0,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53",
      "6",
@@ -10985,8 +10988,9 @@
     "nivel": 1
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "a96a5ffe94301737"
+   "tocado": "2026-12-25T15:22:47.880Z",
+   "cerrado": "2026-12-25",
+   "huella": "49db8bbedfc76657"
   },
   {
    "id": "A-9-01",
