@@ -10950,7 +10950,8 @@
     "modulaciones": [],
     "respuestas": [
      [
-      "I|53"
+      "I|53",
+      "I|6"
      ],
      [
       "II|53",
@@ -10988,9 +10989,9 @@
     "nivel": 1
    },
    "formulaTST": false,
-   "tocado": "2026-12-25T15:22:47.880Z",
+   "tocado": "2026-12-25T15:26:45.335Z",
    "cerrado": "2026-12-25",
-   "huella": "49db8bbedfc76657"
+   "huella": "dcfab487a36d1dc2"
   },
   {
    "id": "A-9-01",
