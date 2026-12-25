@@ -1,6 +1,6 @@
 {
  "version": 1,
- "creado": "2026-12-14",
+ "creado": "2026-12-25",
  "fragmentos": [
   {
    "id": "A-5-01",
@@ -10085,10 +10085,12 @@
      [
       "V|+6",
       "V|65d",
-      "V|6"
+      "V|6",
+      "V|+4"
      ],
      [
-      "I|53"
+      "I|53",
+      "I|6"
      ]
     ]
    },
@@ -10101,6 +10103,7 @@
     "modo": "menor",
     "alteraciones": 1,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53",
      "6",
@@ -10110,8 +10113,9 @@
     "nivel": 2
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "80f3cd186caeca2f"
+   "tocado": "2026-12-25T15:17:24.482Z",
+   "cerrado": "2026-12-25",
+   "huella": "a90fda284915465f"
   },
   {
    "id": "A-8-09",
