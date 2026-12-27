@@ -2173,7 +2173,7 @@
       if ($('#cp-dada').value !== 'ambas') op.dada = $('#cp-dada').value;
       if ($('#cp-nivel').value === 'dificil') op.nivel = 'dificil';
     }
-    const f = { modo: 'contrapunto', leccion: 'Co-1', ejercicio: ej, n };
+    const f = { modo: 'contrapunto', leccion: 'Co-2', ejercicio: ej, n };
     if (Object.keys(op).length) f.celulas = op;
     if ($('#ficha-titulo').value.trim()) f.titulo = $('#ficha-titulo').value.trim();
     return f;
@@ -3447,14 +3447,10 @@
     if (location.protocol === 'file:') aviso('Ojo: esta dirección es de tu disco. Las fichas hay que generarlas desde el configurador publicado en GitHub, porque necesitan leer banco.json del servidor.', 10000);
   }
 
-  /* ---------- Recogida de resultados (envio.json) ----------
-     Solo hay un dato que configurar: la dirección plantilla del formulario, la que
-     imprime CrearFormularioPractica.gs con sus marcas ZZ…ZZ. Se guarda en el navegador
-     para no tener que pegarla otra vez, y se descarga como envio.json. */
-  const CLAVE_ENVIO = 'armonizar.envio';
-  /* La hoja de respuestas se guarda SOLO en este navegador (Diego, 28/9/2026). No entra en
-     `envio.json` a propósito: ese archivo se sube a GitHub, y la dirección de la hoja es
-     suya. Aquí basta con tenerla a mano para el botón de la cabecera. */
+  /* ---------- Resultados ---------- */
+  /* La hoja de respuestas se guarda SOLO en este navegador (Diego, 28/9/2026). No se publica
+     en ningún archivo a propósito: el repositorio es público y la dirección es suya. Aquí
+     basta con tenerla a mano para el botón de la cabecera. */
   const CLAVE_RESPUESTAS = 'armonizar.respuestas';
   /* El cuaderno, lo mismo y por lo mismo (Diego, 7/10/2026): es una aplicación web privada,
      publicada con acceso «Solo yo», y su dirección no tiene por qué viajar a GitHub. */
@@ -3490,7 +3486,7 @@
          llegaba al cuaderno: al limpiar la caché del navegador, o al abrir el configurador
          en otro ordenador, el camino desaparecía. Ahora el botón está siempre; lo que cambia
          es a dónde lleva: con la dirección puesta, al cuaderno, en otra pestaña; sin ella, a
-         la casilla donde se pega. La dirección sigue sin viajar en `envio.json` (234, 245):
+         la casilla donde se pega. La dirección sigue sin publicarse (234, 245):
          es suya y no se publica en GitHub. */
       boton.href = ok ? t : '#paso-envio';
       boton.title = ok ? cfg.bien : cfg.faltaCabecera;
@@ -3516,7 +3512,7 @@
       bien: 'Abre la hoja de respuestas en otra pestaña',
       mal: 'Esa dirección no parece una hoja de cálculo de Google',
       falta: 'Pega aquí arriba la dirección de la hoja de respuestas',
-      faltaCabecera: 'Todavía no has puesto la dirección de la hoja de respuestas: pulsa para ir a la casilla, en «Recogida de resultados»'
+      faltaCabecera: 'Todavía no has puesto la dirección de la hoja de respuestas: pulsa para ir a la casilla, en «Resultados»'
     });
     conectarEnlaceGuardado({
       campo: '#envio-cuaderno', boton: '#btn-cuaderno', botonC: '#btn-cuaderno-c',
@@ -3524,39 +3520,7 @@
       bien: 'Abre el cuaderno en otra pestaña',
       mal: 'Esa dirección no parece la de una aplicación web de Apps Script (ha de acabar en /exec)',
       falta: 'Pega aquí arriba la dirección del cuaderno',
-      faltaCabecera: 'Todavía no has puesto la dirección del cuaderno: pulsa para ir a la casilla, en «Recogida de resultados»'
-    });
-  }
-
-  function plantillaValida(t) {
-    t = (t || '').trim();
-    return t.indexOf('docs.google.com/forms/') > 0 && /ZZ[A-Z]+ZZ/.test(t) && t.indexOf('ZZCODIGOZZ') > 0;
-  }
-
-  function conectarEnvio() {
-    const campo = $('#envio-plantilla'), btn = $('#btn-envio-descargar'), est = $('#envio-estado');
-    if (!campo) return;
-    try { campo.value = localStorage.getItem(CLAVE_ENVIO) || ''; } catch (e) { /* sin almacenamiento */ }
-    const revisar = () => {
-      const t = campo.value.trim();
-      const ok = plantillaValida(t);
-      btn.disabled = !ok;
-      est.textContent = !t ? 'Pega aquí la dirección que imprime el script.'
-        : ok ? 'Dirección correcta: ' + (t.match(/ZZ[A-Z]+ZZ/g) || []).length + ' campos reconocidos.'
-          : 'Esto no parece la dirección plantilla: tiene que ser la del formulario y llevar las marcas ZZ…ZZ sin tocar.';
-      if (ok) { try { localStorage.setItem(CLAVE_ENVIO, t); } catch (e) { /* nada */ } }
-    };
-    campo.addEventListener('input', revisar);
-    revisar();
-    conectarResultados();
-    btn.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify({ plantilla: campo.value.trim() }, null, 2) + '\n'], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'envio.json';
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      aviso('envio.json descargado. Súbelo a GitHub junto a banco.json.', 8000);
+      faltaCabecera: 'Todavía no has puesto la dirección del cuaderno: pulsa para ir a la casilla, en «Resultados»'
     });
   }
 
@@ -3677,7 +3641,7 @@
       if (!confirm('¿Vaciar el banco? Se borran los ' + banco.length + ' fragmentos guardados en este navegador. Descárgalo antes si quieres conservarlo.')) return;
       banco = []; guardarBanco(); pintarBanco();
     });
-    conectarEnvio();
+    conectarResultados();
     $('#btn-leccion-repertorio').addEventListener('click', () => {
       const lec = $('#ficha-leccion').value;
       if (!lec) return;

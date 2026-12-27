@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Práctica armónica · Configurador</title>
-  <link rel="stylesheet" href="css/bravura.css?v=20261222-1145">
-  <link rel="stylesheet" href="css/estilo.css?v=20261222-1145">
+  <link rel="stylesheet" href="css/bravura.css?v=20261227-2104">
+  <link rel="stylesheet" href="css/estilo.css?v=20261227-2104">
 </head>
 <body class="configurador">
   <nav class="barra-app" aria-label="Secciones">
@@ -49,7 +49,7 @@
     <nav class="saltos" aria-label="Secciones del configurador">
       <a href="#paso-ficha"><span class="num">A</span> Preparar una ficha</a>
       <a href="#paso-banco"><span class="num">B</span> El banco de fragmentos</a>
-      <a href="#paso-envio"><span class="num">C</span> Recogida de resultados</a>
+      <a href="#paso-envio"><span class="num">C</span> Resultados</a>
     </nav>
 
 
@@ -748,23 +748,16 @@
 
     </section>
 
-    <!-- Recogida de resultados (etapa 8b). La aplicación no envía nada por su cuenta:
-         abre un formulario de Google ya relleno y el alumno pulsa Enviar. Aquí se pega
-         la dirección plantilla que imprime CrearFormularioPractica.gs y se descarga el
-         envio.json que hay que subir a GitHub junto a banco.json. -->
+    <!-- Resultados. Los alumnos no envían nada: lo que hacen con su cuenta se guarda solo y
+         pasa a la hoja de respuestas. Aquí solo se guardan las direcciones para tenerlas a mano. -->
     <section class="paso" id="paso-envio">
-      <h2><span class="num">C</span> Recogida de resultados</h2>
-      <p class="ayuda">Al terminar una práctica, el alumno ve su informe y puede enviártelo. El envío abre un <b>formulario de Google ya relleno</b>: él solo comprueba su nombre y pulsa Enviar, y Google añade su correo del centro, verificado. Cada envío es una fila de la hoja de respuestas.</p>
-      <p class="ayuda">La dirección plantilla la produce el script <code>CrearFormularioPractica.gs</code>, que crea el formulario y su hoja. Se ejecuta en <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> y se puede volver a ejecutar sin miedo: no duplica nada.</p>
-      <label class="campo">
-        <span>Dirección plantilla del formulario</span>
-        <textarea id="envio-plantilla" rows="3" spellcheck="false" placeholder="https://docs.google.com/forms/d/e/…/viewform?usp=pp_url&amp;entry.123=ZZALUMNOZZ&amp;…"></textarea>
-      </label>
+      <h2><span class="num">C</span> Resultados</h2>
+      <p class="ayuda">El alumno entra con su cuenta del centro y lo que practica <b>se guarda solo</b>: no tiene que enviar nada. Cada ficha terminada llega sola a la hoja de respuestas.</p>
       <label class="campo">
         <span>Dirección de la hoja de respuestas</span>
         <input id="envio-respuestas" type="url" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…">
       </label>
-      <p class="ayuda">Es la hoja que crea el mismo script, donde cae una fila por envío. Con ella puesta se encienden el botón <b>«Abrir la hoja de resultados»</b> de aquí abajo y el de la cabecera; sin ella, el de abajo sale apagado. Esta dirección <b>no viaja en <code>envio.json</code></b>: se queda en este navegador, porque es tuya y no tiene por qué publicarse en GitHub.</p>
+      <p class="ayuda">Es donde cae una fila por ficha terminada. Con ella puesta se encienden el botón <b>«Abrir la hoja de resultados»</b> de aquí abajo y el de la cabecera; sin ella, el de abajo sale apagado. Esta dirección <b>se queda en este navegador</b>, porque es tuya y no tiene por qué publicarse en GitHub.</p>
       <!-- El cuaderno (Diego, 7/10/2026). La hoja de respuestas es el dato en bruto; el cuaderno
            es la lectura: se elige la clase y salen las calificaciones y los contenidos por modo
            de ejercicio. Lo publica MontarCuadernoPractica.gs como aplicación web. -->
@@ -772,7 +765,7 @@
         <span>Dirección del cuaderno</span>
         <input id="envio-cuaderno" type="url" spellcheck="false" placeholder="https://script.google.com/…/exec">
       </label>
-      <p class="ayuda">El cuaderno es la aplicación web que publica <code>MontarCuadernoPractica.gs</code> desde la propia hoja de respuestas: <b>Implementar → Nueva implementación → Aplicación web</b>, con acceso <b>«Solo yo»</b>. Enseña, por clase o por grupo, las medias de cada alumno y el acierto en cada contenido separado por modo de ejercicio. Esta dirección <b>tampoco viaja en <code>envio.json</code></b>: se queda en este navegador.</p>
+      <p class="ayuda">El cuaderno es la aplicación web que publica <code>MontarCuadernoPractica.gs</code> desde la propia hoja de respuestas: <b>Implementar → Nueva implementación → Aplicación web</b>, con acceso <b>«Solo yo»</b>. Enseña, por clase o por grupo, las medias de cada alumno y el acierto en cada contenido separado por modo de ejercicio. Esta dirección también se queda en este navegador.</p>
       <div class="botonera">
         <!-- El botón de abrir el cuaderno, delante del de la hoja, por el mismo orden que arriba. -->
         <a id="btn-cuaderno-c" class="enlace-boton" href="#" target="_blank" rel="noopener"
@@ -784,10 +777,7 @@
              siempre, al lado de la casilla que lo enciende, y apagado dice qué le falta. -->
         <a id="btn-resultados-c" class="enlace-boton" href="#" target="_blank" rel="noopener"
            aria-disabled="true" title="Pega arriba la dirección de la hoja de respuestas">Abrir la hoja de resultados →</a>
-        <button id="btn-envio-descargar" type="button" class="primario" disabled>Descargar envio.json</button>
-        <span class="ayuda" id="envio-estado">Pega aquí la dirección que imprime el script.</span>
       </div>
-      <p class="ayuda">Sube <code>envio.json</code> a GitHub junto a <code>banco.json</code>. Mientras no esté, la aplicación funciona igual: en vez del botón de enviar, el alumno copia el informe y lo pega en la tarea de Classroom.</p>
     </section>
 
   </main>
@@ -820,22 +810,22 @@
   </dialog>
 
   <footer class="pie">
-    <p><span id="version">Versión 20261222-1145</span> · El borrador se guarda automáticamente en este navegador. <button id="btn-limpiar" type="button" class="enlace-texto">Empezar de cero</button></p>
+    <p><span id="version">Versión 20261227-2104</span> · El borrador se guarda automáticamente en este navegador. <button id="btn-limpiar" type="button" class="enlace-texto">Empezar de cero</button></p>
   </footer>
   </div>
 
-  <script src="js/qr.js?v=20261222-1145"></script>
-  <script src="js/teoria.js?v=20261222-1145"></script>
-  <script src="js/reglas.js?v=20261222-1145"></script>
-  <script src="js/ejercicios.js?v=20261222-1145"></script>
-  <script src="js/partitura.js?v=20261222-1145"></script>
-  <script src="js/musicxml.js?v=20261222-1145"></script>
-  <script src="js/musescore.js?v=20261222-1145"></script>
-  <script src="js/banco.js?v=20261222-1145"></script>
-  <script src="js/celulas.js?v=20261222-1145"></script>
-  <script src="js/cadenas.js?v=20261222-1145"></script>
-  <script src="js/realizacion.js?v=20261222-1145"></script>
-  <script src="js/tecnicas.js?v=20261222-1145"></script>
-  <script src="js/configurador.js?v=20261222-1145"></script>
+  <script src="js/qr.js?v=20261227-2104"></script>
+  <script src="js/teoria.js?v=20261227-2104"></script>
+  <script src="js/reglas.js?v=20261227-2104"></script>
+  <script src="js/ejercicios.js?v=20261227-2104"></script>
+  <script src="js/partitura.js?v=20261227-2104"></script>
+  <script src="js/musicxml.js?v=20261227-2104"></script>
+  <script src="js/musescore.js?v=20261227-2104"></script>
+  <script src="js/banco.js?v=20261227-2104"></script>
+  <script src="js/celulas.js?v=20261227-2104"></script>
+  <script src="js/cadenas.js?v=20261227-2104"></script>
+  <script src="js/realizacion.js?v=20261227-2104"></script>
+  <script src="js/tecnicas.js?v=20261227-2104"></script>
+  <script src="js/configurador.js?v=20261227-2104"></script>
 </body>
 </html>

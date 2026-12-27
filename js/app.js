@@ -98,9 +98,17 @@
   function cargar(ej) {
     const n = Ejercicios.numNotas(ej);
     /* Registro de la práctica (etapa 8b). Si el enlace no es de ficha, la práctica es
-       este único ejercicio. */
-    if (!Registro.resumen()) Registro.iniciarPractica({ tipo: 'ejercicio', titulo: ej.coleccion || ej.titulo || '', modo: Ejercicios.modo(ej), n: 1 });
+       este único ejercicio: cada uno, la suya. */
+    if (!estado.ficha) {
+      const suelto = { tipo: 'ejercicio', titulo: ej.coleccion || ej.titulo || '', modo: Ejercicios.modo(ej), n: 1 };
+      const cod = /^[A-Z][a-z]?-\d{1,2}/.exec(String(ej.leccion || ''));
+      Registro.iniciarPractica(suelto);
+      Puente.abrir(Object.assign({ repartida: trabajoEnLaDireccion(), lecciones: cod ? [cod[0]] : [],
+        fragmentos: [ej.id || 'sin-nombre'] }, suelto));
+    }
     Registro.iniciarEjercicio(ej, estado.ficha ? estado.ficha.k : 0);
+    // Si se retoma una ficha con este ejercicio ya comprobado, el de ahora es el intento siguiente
+    const llevaba = Registro.enCurso();
     estado.ejercicio = ej;
     /* La posición melódica de salida la trae el ejercicio (decisión 270); sin ella, la
        fundamental, como siempre. El mando sigue en la pantalla y el alumno puede cambiarla:
@@ -127,8 +135,8 @@
     estado.corregido = false;
     estado.resultados = null;
     estado.resultadoMod = null;
-    estado.intento = 0;
-    estado.primerIntento = null;
+    estado.intento = llevaba.intentos;
+    estado.primerIntento = llevaba.primero;
     estado.tocadas = null;   // son del ejercicio anterior, que podía tener menos notas
     estado.acertadas = Array.from({ length: n }, () => ({ cifra: false, romano: false, romano2: false, funcion: false, funcion2: false, tonalidad: false }));
     // Modulación: en modo 'completo' las marcas vienen dadas; en 'existe' las pone el alumno
@@ -168,6 +176,46 @@
     pintar();
     $('#resultado').hidden = true;
     $('#resultado').innerHTML = '';
+    Puente.presentar(estado.ficha ? estado.ficha.k + 1 : 1, controlesDeEscucha());
+  }
+
+  /* ---------- Lo que se cuenta al registro ----------
+     Una ficha repartida —un enlace o un QR, con la ficha o el ejercicio dentro— pide haber
+     entrado. La práctica libre y los ejercicios del corpus, no. */
+  function trabajoEnLaDireccion() {
+    const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+    return h.has('f') || h.has('e');
+  }
+  /* `instrumento_de_entrada`: suena el que viene puesto, porque el alumno no ha elegido nunca.
+     Sin eso no se distinguiría de quien escogió el piano a propósito. */
+  function controlesDeEscucha() {
+    let elegido = null;
+    try { elegido = localStorage.getItem('armonizar.instrumento'); } catch (e) { /* sin almacenamiento */ }
+    return { instrumento: Sonido.instrumentoActual(), instrumento_de_entrada: !elegido,
+      sonar_al_elegir: !!estado.sonar, posicion: estado.rotacion, leer_en_voz: !!estado.leerErrores };
+  }
+  const escuchado = cual => Puente.escucha(cual, Sonido.instrumentoActual());
+
+  /* La foto de un «Comprobar»: lo que hay en cada nota y qué ha fallado. El formato está
+     declarado en el registro (armonizar, foto, versión 1): un campo de más y la rechaza. */
+  function fotoDelComprobar() {
+    const rm = estado.resultadoMod;
+    const tonMal = i => !!rm && (rm.sobrantes.includes(i) || rm.faltan.includes(i)
+      || rm.info.some(x => x.idx === i && !x.bien) || (i === 0 && !!rm.partida && !rm.partida.bien));
+    return { notas: estado.resultados.map((r, i) => {
+      const n = { bien: r.ok, cifra: r.cifra };
+      if (pideGrado()) { n.romano = r.romano; if (esDoble(i)) n.romano2 = r.romano2; }
+      if (estado.modoFun === 'pedir') { n.funcion = r.funcion; if (esDobleFun(i)) n.funcion2 = r.funcion2; }
+      if (estado.modoTon === 'pedir') n.tonalidad = estado.marcas[i] ? Teoria.nombreCorto(estado.marcas[i]) : null;
+      const falla = [];
+      if (!r.okCifra) falla.push('cifrado');
+      if (!r.okRomano || !r.okRomano2) falla.push('fundamental');
+      if (!r.okFuncion || !r.okFuncion2) falla.push('función');
+      if (!r.okEnlace) falla.push('enlace');
+      if (tonMal(i)) falla.push('tonalidad');
+      if (falla.length) n.falla = falla;
+      return n;
+    }) };
   }
 
   /* ---------- Pintado ---------- */
@@ -220,7 +268,7 @@
         b.className = 'escuchar-obra';
         b.textContent = rotulo;
         b.title = 'Ver la partitura de la obra y oír la grabación';
-        b.addEventListener('click', () => Escucha.alternar());
+        b.addEventListener('click', () => { Puente.ayuda('partitura_obra'); Escucha.alternar(); });
         cred.appendChild(b);
       } else if (rotulo) {
         cred.appendChild(document.createTextNode(rotulo));
@@ -293,10 +341,11 @@
     } else if (estado.modoEj === 'audicion') {
       notas.push('Al terminar verás el bajo y la realización a cuatro voces.');
     }
-    /* El aviso del envío, con el enunciado (Diego, 28/9/2026): el alumno tiene que saber
-       desde el principio que enviar exige terminar la ficha, no descubrirlo al final. */
-    if (estado.ficha && Envio.disponible())
-      notas.push('Podrás <b>enviar el resultado</b> al terminar los ' + estado.ficha.lista.length + ' ejercicios de la ficha.');
+    /* Que la ficha se entrega ENTERA, con el enunciado (Diego, 28/9/2026): el alumno tiene que
+       saberlo desde el principio, no descubrirlo al final. */
+    if (estado.ficha && Puente.guardada())
+      notas.push('Se guarda sola. Contará como entregada cuando termines ' + (estado.ficha.lista.length > 1
+        ? 'los ' + estado.ficha.lista.length + ' ejercicios.' : 'el ejercicio.'));
     $('#instruccion').innerHTML = frases.join(' ')
       + (notas.length ? '<span class="instruccion-nota">' + notas.join(' ') + '</span>' : '');
     /* Lección y repertorio de acordes. Cada lección tiene el suyo, y en una ficha que
@@ -1023,6 +1072,7 @@
   function abrirEstructuras() {
     const t = $('#btn-estructuras').dataset.tema;
     if (!t) return;
+    Puente.ayuda('estructuras');
     /* Sin `noopener`: la ventana de ayuda necesita poder devolver el foco a esta para su
        botón de «Volver a la práctica» (Diego, 27/9/2026). Es una página nuestra. */
     /* Ancha: la música de todos los cuadros va a una misma escala, y esa escala la fija el
@@ -1043,6 +1093,7 @@
   /* El cuadro de cifrados: la misma ventana de ayuda que las estructuras, con cada cifra
      y el acorde que manda escribir (Diego, 27/9/2026). */
   function abrirCifrados() {
+    Puente.ayuda('cifrados');
     const an = Math.min(1240, (window.screen && screen.availWidth) || 1240);
     const al = Math.min(900, (window.screen && screen.availHeight) || 900);
     /* Aquí el transporte NO se elige: el cuadro sale siempre en la tonalidad del fragmento
@@ -1541,14 +1592,16 @@
     } catch (e) { aviso('No se ha podido reproducir el sonido en este navegador: ' + e.message); }
   }
 
-  function escucharPropuesta() { if (propuestaAudible()) reproducir(acordesPropuesta(), estado.modoEj !== 'soprano'); }
+  function escucharPropuesta() { if (propuestaAudible()) escuchado('propuesta'), reproducir(acordesPropuesta(), estado.modoEj !== 'soprano'); }
   function escucharMio() {
     if (!estado.respuestas.some((_, i) => notaCompleta(i))) { aviso('Todavía no hay ninguna nota con sonido fundamental y cifrado interválico.'); return; }
+    escuchado('propio');
     reproducir(acordesMios());
   }
 
   function escucharCadencia() {
     const ej = estado.ejercicio;
+    escuchado('tono');
     const notas = Reglas.notasDe(ej);
     try {
       const cad = Realizacion.cadencia(ej.tonalidad, estado.modoEj === 'soprano' ? 'C3' : notas[0]);
@@ -1561,6 +1614,7 @@
 
   // Botón ▶ sobre la nota i: suena ese acorde de la propuesta (en Armonización, la nota del bajo)
   function sonarAcorde(i) {
+    escuchado('acorde');
     const notas = Reglas.notasDe(estado.ejercicio);
     const ac = acordesPropuesta()[i];
     try {
@@ -1887,6 +1941,7 @@
     const aciertos = estado.resultados.filter(r => r.ok).length;
     if (estado.intento === 1) estado.primerIntento = aciertos;
     Registro.anotarCorreccion(ej, estado);
+    Puente.foto(aciertos, estado.resultados.length, fotoDelComprobar());
     estado.corregido = true;
     /* Conducción de voces: los avisos no restan aciertos, pero hay que limpiarlos. Mientras
        queden, el ejercicio no se cierra y sus notas siguen editables; y la realización se
@@ -1901,6 +1956,7 @@
     pintarResultado();
     leerGloboEjercicio();              // la casilla manda: si está apagada, no dice nada
     anotarFicha();
+    if (!estado.ficha && estado.mostrarSolucion) Puente.terminar(Registro.resumen());
   }
 
   /* Anota en verde lo que ya estaba bien y deja TODO editable (decisión 126). Antes las
@@ -2233,13 +2289,20 @@
     if (!estado.ficha && cerrado) conectarInforme();
     const be = $('#btn-errores'), bs = $('#btn-solucion');
     if (be) be.addEventListener('click', corregirErrores);
-    if (bs) bs.addEventListener('click', verSolucion);
+    /* «Ver la solución» se apunta aquí, por la PULSACIÓN: `mostrarSolucion` se pone también
+       sola, al acertarlo todo o si la ficha no admite reintentos. */
+    if (bs) bs.addEventListener('click', () => {
+      Puente.solucion();
+      verSolucion();
+      if (!estado.ficha) Puente.terminar(Registro.resumen());
+    });
     /* La casilla vive dentro del informe, así que nace y muere con él: su escucha se
        conecta aquí cada vez, no una sola vez al arrancar. */
     const cv = $('#leer-errores');
     if (cv) cv.addEventListener('change', ev => {
       estado.leerErrores = ev.target.checked;
       try { localStorage.setItem('armonizar.voz', estado.leerErrores ? '1' : '0'); } catch (e) { /* nada */ }
+      Puente.control('leer_en_voz', estado.leerErrores);
       clearTimeout(estado.relojVoz);
       if (!estado.leerErrores) { Voz.parar(); return; }
       // Al encenderla con el globo delante, lo lee ya, sin esperar a la próxima corrección
@@ -2286,8 +2349,8 @@
 
   /* ¿SE PIERDE ALGO SI LA PÁGINA SE RECARGA AHORA? (20/12/2026). Lo pregunta `version.js`
      antes de pasar a una versión nueva. Solo se deja con el ejercicio sin contestar ni
-     corregir, y nunca en la pantalla final: allí la práctica ya está terminada, una recarga
-     empezaría otra ficha y el envío al profesor se quedaría sin hacer. */
+     corregir, y nunca en la pantalla final: allí una recarga empezaría otra ficha y el alumno
+     se quedaría sin ver su resultado. */
   function nadaQuePerder() {
     if (estado.enResumen || estado.corregido || estado.intento > 0) return false;
     const vacia = a => !a || a.every(x => x === null || x === undefined);
@@ -2314,6 +2377,7 @@
        la lista y de las f\u00f3rmulas, y hab\u00eda que bajar a buscarlo. El r\u00f3tulo de la lecci\u00f3n
        sirve para el titulillo de la lista Y para la banda de arriba, que dec\u00eda \u00abFicha\u00bb. */
     const dat = datosInforme();
+    if (dat) Puente.terminar(dat.r);
     const rot = (prim.leccion ? prim.leccion : 'Ficha')
       + (prim.leccionNombre ? ' \u00b7 ' + prim.leccionNombre : '');
     /* La cabecera entera —leyenda del dragón, lección y tonalidades— va a la derecha del
@@ -2331,11 +2395,8 @@
     // Sin listón configurado no hay dragón, y la cabecera va sola
     let html = (dat ? bloqueDragon(dat.nota, dat.liston, dat.superada, dat.falta, cabeza) : '') || cabeza;
     html += bloqueInforme(dat);
-    /* Un solo botón de color por pantalla: si se ha superado, el que manda es «Enviar al
-       profesor», y «Otra ficha» queda en segundo plano. Si no, al revés. */
-    const otraDestacada = !(dat && dat.superada && Envio.disponible());
-    html += '<div class="botonera botonera-resultado"><button type="button" id="btn-ficha-otra" class="'
-      + (otraDestacada ? 'primario' : 'secundario') + '">Otra ficha como esta</button></div>';
+    html += '<div class="botonera botonera-resultado"><button type="button" id="btn-ficha-otra" class="primario">'
+      + 'Otra ficha como esta</button></div>';
     const caja = $('#resultado');
     caja.classList.add('resumen');      // sin la barra lateral: ver estilo.css
     caja.innerHTML = html;
@@ -2357,10 +2418,8 @@
   }
 
   /* ---------- Informe de la práctica (etapa 8b) ----------
-     Al terminar, el alumno ve su resultado y puede llevárselo: copiarlo para pegarlo en
-     la tarea de Classroom —donde Classroom ya sabe quién es— o descargar el detalle nota
-     a nota. El envío automático al formulario del profesor llegará después; el módulo de
-     registro ya guarda todo lo que hará falta. */
+     Al terminar, el alumno ve su resultado y en qué ha fallado. No tiene que llevárselo ni
+     enviarlo: si ha entrado con su cuenta, ya está guardado (`puente.js`). */
   /* EL CIFRADO, COMO EN LA PARTITURA (Diego, 12/12/2026): «I – V+6 – I6» cuesta de leer;
      el romano en mayúscula con la cifra en alto se lee de un vistazo. Las cifras de dos
      pisos —6/4, 7/+— se apilan, como en el bajo cifrado de verdad. */
@@ -2716,7 +2775,7 @@
   function bloqueDragon(nota, liston, superada, falta, dentro) {
     if (liston === null || nota === null) return '';
     let img, dice;
-    if (superada) { img = 4; dice = '<b>\u00a1Ficha superada!</b> Ya puedes enviarla al profesor.'; }
+    if (superada) { img = 4; dice = '<b>\u00a1Ficha superada!</b>'; }
     else {
       const p = Math.max(0, Math.min(1, nota / liston));
       img = p < 0.55 ? 1 : (p < 0.85 ? 2 : 3);
@@ -2737,8 +2796,7 @@
     Registro.cerrarEjercicio();
     const r = Registro.resumen();
     if (!r) return null;
-    const ctx = Registro.contexto();
-    const liston = Envio.liston(ctx.modo, ctx.leccion);
+    const liston = Puente.liston();       // null: sin mínimo, sin cuenta o sin haberlo podido saber
     const nota = typeof r.nota10 === 'number' ? r.nota10 : null;
     const superada = liston === null ? true : (nota !== null && nota >= liston);
     const falta = (liston !== null && nota !== null && !superada)
@@ -2783,59 +2841,32 @@
           + '><span>Leer la explicación en voz alta</span></label>';
       }
     }
-    /* Enviar exige haber terminado la práctica entera (decisión 64): así todas las
-       filas que le llegan al profesor miden lo mismo. Sin formulario configurado, o
-       con la práctica a medias, queda la vía de copiar el informe. */
-    const hayForm = Envio.disponible();
-    /* LA PUERTA (Diego, 12/12/2026): con listón configurado, solo se envía al superarlo.
-       Es su norma de clase —«practica hasta el 9 y entonces me la mandas»— que hasta hoy
-       era verbal y la aplicación no hacía cumplir. Sin listón, se envía como siempre. */
-    const puedeEnviar = hayForm && r.completa && superada;
-    if (hayForm && !r.completa) {
-      h += '<p class="ayuda-informe">Has hecho <b>' + r.hechos + ' de ' + r.previstos + '</b> ejercicios. '
-        + 'Para enviar el resultado a tu profesor hay que terminar la ficha entera: así todos los resultados miden lo mismo. '
-        + 'Vuelve a abrir el enlace y continuarás donde lo dejaste.</p>';
-    }
     /* Siempre con un decimal: «3,0 sobre 10», no «3 sobre 10», que al lado del listón
        —«hay que llegar al 9»— se leía como si fueran dos medidas distintas. */
     const nota1 = typeof r.nota10 === 'number' ? r.nota10.toFixed(1).replace('.', ',') : String(r.nota10).replace('.', ',');
     /* La nota y el listón, en UN SOLO RENGLÓN (Diego, 12/12/2026): son la misma idea —cuánto
        has sacado y cuánto hace falta—, y en dos párrafos parecían dos avisos distintos. */
     let linea = 'Nota: <b>' + nota1 + '</b> <span>sobre 10</span>.';
-    if (hayForm && r.completa && !superada) {
-      linea += ' <span class="hace-falta">Para enviarla al profesor hay que llegar al <b>'
+    /* YA NO HAY PUERTA (Diego, 21/12/2026): se guarda toda ficha terminada, llegue o no. El
+       mínimo solo informa de cuánto falta para que cuente. */
+    if (!superada) {
+      linea += ' <span class="hace-falta">Para que cuente hay que llegar al <b>'
         + String(liston).replace('.', ',') + '</b>. Al repetirla salen fragmentos nuevos y '
         + 'cuenta tu mejor intento.</span>';
     }
-    /* El campo del nombre se quitó el 12/12/2026: los dos guiones de calificaciones
-       identifican al alumno POR EL CORREO, y la pregunta del formulario no es obligatoria.
-       El nombre que ya estuviera guardado en este navegador sigue viajando. */
     h += '<p class="nota-informe menor">' + linea + '</p>';
-    h += '<div class="botonera botonera-resultado">'
-      + (puedeEnviar ? '<button type="button" id="btn-informe-enviar" class="primario">Enviar al profesor</button>' : '')
-      + '</div>';
-    if (puedeEnviar) {
-      h += '<p class="ayuda-informe">Al enviar se abre un formulario con informaci\u00f3n para el '
-        + 'profesor con tus datos. Pulsa enviar. Tendr\u00e1s que iniciar sesi\u00f3n con tu correo '
-        + 'de murciaeduca.es.</p>';
-    }
-    h += '</div>';
+    h += Puente.renglonFinal() + '</div>';
     return h;
   }
 
   function conectarInforme() {
-    const campo = $('#informe-alumno');
-    /* Sin campo a la vista (desde el 12/12/2026), el nombre guardado en este navegador se
-       sigue usando: así quien ya lo escribió alguna vez no pierde nada. */
-    if (!campo) {
-      try { Registro.fijarAlumno(localStorage.getItem('armonizar.alumno') || ''); } catch (e) { /* nada */ }
-    }
     document.querySelectorAll('[data-porque]').forEach(b => b.addEventListener('click', () => {
       const k = b.getAttribute('data-porque');
       const caja = $('#porque-' + k);
       if (!caja) return;
       caja.hidden = !caja.hidden;
       b.textContent = caja.hidden ? 'Ver por qu\u00e9' : 'Ocultar';
+      if (!caja.hidden) Puente.ayuda('por_que');
       // Se pinta la primera vez que se abre; al cerrarla se calla todo
       if (caja.hidden) {
         clearTimeout(caja.relojVoz);
@@ -2848,60 +2879,12 @@
     if (cv) cv.addEventListener('change', ev => {
       estado.leerErrores = ev.target.checked;
       try { localStorage.setItem('armonizar.voz', estado.leerErrores ? '1' : '0'); } catch (e) { /* nada */ }
+      Puente.control('leer_en_voz', estado.leerErrores);
       if (!estado.leerErrores) { Voz.parar(); return; }
       // Al encenderla con una explicación abierta, se lee esa misma, sin esperar a la próxima
       const abierta = [...document.querySelectorAll('.porque')].find(c => !c.hidden && c.vozTexto);
       if (abierta) Voz.decir(abierta.vozTexto);
     });
-    if (campo) {
-      try { campo.value = localStorage.getItem('armonizar.alumno') || ''; } catch (e) { /* nada */ }
-      Registro.fijarAlumno(campo.value);
-      campo.addEventListener('input', () => {
-        Registro.fijarAlumno(campo.value);
-        try { localStorage.setItem('armonizar.alumno', campo.value.trim()); } catch (e) { /* nada */ }
-      });
-    }
-    const bc = $('#btn-informe-copiar');
-    if (bc) bc.addEventListener('click', () => {
-      const t = Registro.informeTexto();
-      const ok = () => aviso('Informe copiado. Pégalo en la tarea de Classroom.', 6000);
-      if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => volcar(t));
-      else volcar(t);
-    });
-    /* Enviar = abrir el formulario relleno en otra pestaña. La aplicación no manda nada
-       por su cuenta: el envío lo hace el alumno, y la identidad la pone Google. */
-    const be2 = $('#btn-informe-enviar');
-    if (be2) be2.addEventListener('click', () => {
-      const r = Registro.resumen();
-      if (!r) return;
-      if (typeof Escucha !== 'undefined') Escucha.parar();    // nada suena mientras se envía (9/10/2026)
-      const url = Envio.direccion(r);
-      if (!url) { aviso('No se ha podido preparar el envío. Copia el informe y pégalo en Classroom.', 8000); return; }
-      window.open(url, '_blank', 'noopener');
-      aviso('Se ha abierto el formulario con tus datos. Revísalos y pulsa Enviar allí.', 9000);
-    });
-    const bd = $('#btn-informe-csv');
-    if (bd) bd.addEventListener('click', () => {
-      const r = Registro.resumen();
-      const nombre = 'practica-' + (r && r.alumno ? r.alumno.replace(/[^\wáéíóúñÁÉÍÓÚÑ]+/g, '-').toLowerCase() + '-' : '') + new Date().toISOString().slice(0, 10) + '.csv';
-      descargar(nombre, Registro.informeTexto() + '\n\n' + Registro.detalleCSV());
-    });
-  }
-
-  // Si el portapapeles no está disponible (http sin cifrar, navegador antiguo), se enseña el texto
-  function volcar(t) {
-    const caja = $('#resultado');
-    const ta = document.createElement('textarea');
-    ta.className = 'informe-texto'; ta.readOnly = true; ta.rows = 10; ta.value = t;
-    caja.appendChild(ta); ta.select();
-    aviso('Copia este texto y pégalo en la tarea de Classroom.', 8000);
-  }
-  function descargar(nombre, texto) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\ufeff' + texto], { type: 'text/csv;charset=utf-8' }));
-    a.download = nombre;
-    document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
   /* Cómo se llama esta ficha en el informe y en la hoja del profesor. Si le pusiste
@@ -2915,19 +2898,23 @@
      a otro «3 lecciones · …» y sus filas no se agrupaban. Lleva además un código corto
      del filtro, para que dos fichas de la misma lección, tipo y tamaño —la de esta semana
      y la de la que viene— no se confundan entre sí. */
-  function codigoDeFicha(filtro) {
-    const txt = JSON.stringify(filtro);
-    let h = 2166136261;
-    for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return ((h >>> 0).toString(36) + '0000').slice(0, 4);
-  }
   function nombreDeFicha(filtro, lista) {
     if (filtro.titulo) return filtro.titulo;
     const n = (lista ? lista.length : 0) || filtro.n || 0;
     return [filtro.leccion || 'Varias lecciones',
       Ejercicios.MODOS[filtro.modo] || 'Ejercicios',
       n + (n === 1 ? ' ejercicio' : ' ejercicios'),
-      codigoDeFicha(filtro)].join(' · ');
+      Banco.codigoDeFicha(filtro)].join(' · ');
+  }
+
+  /* Lo que el registro guarda de la ficha al abrirla. El tema va como dato —el código, A-7—,
+     para que nadie tenga que sacarlo del título: el de la ficha o, si mezcla varios, los de
+     los fragmentos que han tocado. */
+  function datosDeFicha(texto, lista) {
+    const filtro = Banco.decodificar(texto);            // limpio, tal como venía en el enlace
+    return { tipo: 'ficha', repartida: true, modo: Ejercicios.modo(filtro), titulo: nombreDeFicha(filtro, lista),
+      lecciones: filtro.leccion ? [filtro.leccion] : [...new Set(lista.map(e => e.leccion).filter(Boolean))],
+      filtro, fragmentos: lista.map(e => e.id) };
   }
 
   async function iniciarFicha(texto) {
@@ -2953,6 +2940,8 @@
       aviso('Continúas la ficha que dejaste a medias: vas por el ejercicio '
         + (vuelta.k + 1) + ' de ' + vuelta.lista.length + '.', 9000);
       cargar(Banco.ejercicio(vuelta.lista[vuelta.k], vuelta.filtro, vuelta.k));
+      if (estado.intento) aviso('Continúas la ficha que dejaste a medias. El ejercicio ' + (vuelta.k + 1)
+        + ' ya lo habías comprobado: tu primer intento se conserva.', 9000);
       return;
     }
     const lista = Banco.elegir(entradas, filtro);
@@ -2971,7 +2960,9 @@
        escribe f.html en palabras —«Tema 7 · V7 en inversión»—, y de ahí no se puede sacar
        el código «A-7» que usan el listón y el cuaderno de calificaciones. El filtro sí lo
        trae, así que se guarda tal cual en la práctica. */
-    Registro.iniciarPractica({ tipo: 'ficha', titulo: nombreDeFicha(filtro, lista), modo: filtro.modo, leccion: filtro.leccion || '', n: lista.length });
+    const datos = datosDeFicha(texto, lista);
+    Registro.iniciarPractica({ tipo: 'ficha', titulo: datos.titulo, modo: datos.modo, leccion: filtro.leccion || '', n: lista.length });
+    Puente.abrir(datos);
     guardarFicha();
     cargar(Banco.ejercicio(lista[0], filtro, 0));
   }
@@ -3012,7 +3003,7 @@
     try {
       localStorage.setItem(CLAVE_FICHA, JSON.stringify({
         hash: f.hash, ids: f.lista.map(e => e.id), k: f.k, marcador: f.marcador,
-        practica: marcaDePractica()
+        practica: marcaDePractica(), pasada: Puente.id()
       }));
     } catch (e) { /* sin almacenamiento: no se podrá reanudar, y no pasa nada */ }
   }
@@ -3032,7 +3023,11 @@
     // La práctica guardada puede ser de otra ficha, o de otra vuelta de esta: entonces no se retoma
     if (!esLaPracticaDe(g, p, lista)) return null;
     const k = p.ejercicios.length;
-    if (k <= 0 || k >= lista.length) return null;        // ni empezada ni terminada: nada que reanudar
+    const comprobado = !!p.aMedias && p.aMedias.k === k + 1;
+    if (k >= lista.length || (k <= 0 && !comprobado)) return null;   // terminada, o sin nada hecho
+    // Y tiene que ser de quien está dentro: en un ordenador compartido puede ser de otro alumno
+    if (!Puente.retomar(g.pasada, datosDeFicha(texto, lista),
+      { ejercicio: k + 1, segundos: ((p.reloj && p.reloj.ms) || 0) / 1000 })) return null;
     Registro.restaurar(p);
     const filtro = Banco.decodificar(texto);
     filtro.nFicha = lista.length;                      // el cupo de la armadura ajena (190)
@@ -3103,16 +3098,18 @@
     sel.addEventListener('change', () => { location.hash = 'ej=' + sel.value; });
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    if (typeof Version !== 'undefined') Version.cuando(nadaQuePerder);
-    Envio.preparar();            // lee envio.json en segundo plano; si no está, no pasa nada
+  document.addEventListener('DOMContentLoaded', async () => {
+    /* Lo primero, la cuenta: al volver de entrar con Google, la ficha no está en la dirección
+       hasta que esto termina. */
+    await Puente.preparar({ repartida: trabajoEnLaDireccion });
+    if (typeof Version !== 'undefined') { Version.cuando(nadaQuePerder); if (Version.revisar()) return; }
     rellenarSelector();
     if ($('#btn-estructuras')) $('#btn-estructuras').addEventListener('click', abrirEstructuras);
     if ($('#btn-cifrados')) $('#btn-cifrados').addEventListener('click', abrirCifrados);
     $('#btn-corregir').addEventListener('click', corregir);
     $('#btn-siguiente').addEventListener('click', siguiente);
     $('#ver-grados').addEventListener('change', ev => { estado.verGrados = ev.target.checked; pintar(); });
-    $('#sonar').addEventListener('change', ev => { estado.sonar = ev.target.checked; });
+    $('#sonar').addEventListener('change', ev => { estado.sonar = ev.target.checked; Puente.control('sonar_al_elegir', estado.sonar); });
     /* La voz: la casilla solo aparece si el navegador tiene sintetizador, y se recuerda.
        No se enciende sola: en el iPhone y en el iPad la voz solo arranca después de que el
        alumno toque algo, y de todos modos empezar a hablar sin que nadie lo haya pedido
@@ -3120,7 +3117,7 @@
     if (Voz.hay()) {
       try { estado.leerErrores = localStorage.getItem('armonizar.voz') === '1'; } catch (e) { /* sin almacenamiento */ }
     }
-    document.querySelectorAll('#posicion-control .segmentos button').forEach(b => b.addEventListener('click', () => { estado.rotacion = Number(b.dataset.pos); pintar(); }));
+    document.querySelectorAll('#posicion-control .segmentos button').forEach(b => b.addEventListener('click', () => { estado.rotacion = Number(b.dataset.pos); Puente.control('posicion', estado.rotacion); pintar(); }));
     // Instrumento: lista, elección guardada y aviso de carga
     const selInst = $('#instrumento');
     /* EL MENÚ, AGRUPADO (Diego, 15/10/2026). Con trece instrumentaciones, la lista plana no
@@ -3144,6 +3141,7 @@
       Sonido.parar(); marcarSonando(null); $('#btn-parar').hidden = true;
       Sonido.elegirInstrumento(selInst.value);
       try { localStorage.setItem('armonizar.instrumento', selInst.value); } catch (e) { /* nada */ }
+      Puente.control('instrumento', selInst.value);
     });
     /* EL ⓘ: QUÉ INSTRUMENTOS SUENAN (decisión 253, Diego 15/10/2026: «¿cómo se podría hacer
        explícito al estudiante qué instrumentos están sonando?»). El texto lo escribe
@@ -3230,7 +3228,7 @@
     const bOrig = $('#btn-original');
     if (bOrig) bOrig.addEventListener('click', () => { if (typeof Escucha !== 'undefined') Escucha.sonarFragmento(); });
     if (typeof Escucha !== 'undefined' && Escucha.anotarEstado) {
-      Escucha.anotarEstado(suena => { if (suena) $('#btn-parar').hidden = false; else if (!Sonido.enCurso()) $('#btn-parar').hidden = true; });
+      Escucha.anotarEstado(suena => { if (suena) { Puente.escucha('grabacion'); $('#btn-parar').hidden = false; } else if (!Sonido.enCurso()) $('#btn-parar').hidden = true; });
     }
     $('#btn-mio').addEventListener('click', escucharMio);
     $('#btn-parar').addEventListener('click', parar);

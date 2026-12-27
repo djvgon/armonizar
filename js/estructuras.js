@@ -296,9 +296,16 @@
     if (sonando) { sonando.classList.remove('sonando'); sonando = null; }
   }
 
+  /* Se apunta en la práctica que abrió esta ventana, que es la que sabe de qué ejercicio se trata.
+     Si se ha llegado aquí por la dirección, no hay a quién decírselo. */
+  function apuntarEscucha() {
+    try { (window.Puente || window.opener.Puente).ayuda('estructuras_oir'); } catch (e) { /* sin práctica detrás */ }
+  }
+
   function tocar(p, boton) {
     if (sonando === boton) { parar(); return; }
     parar();
+    apuntarEscucha();
     const items = p.bajos.map((b, i) => ({
       notas: conBajoDoblado(Teoria.nota(b), p.voces[i].map(x => Teoria.nota(x))),
       segundos: SEG_POR_NEGRA * p.dur[i]

@@ -544,6 +544,8 @@ h3.res { font-size: 1.02rem; font-weight: normal; margin: 20px 0 2px; }
 .informe .campo-informe { display: flex; flex-direction: column; gap: 4px; margin: 12px 0 4px; max-width: 420px; font-size: .85rem; color: var(--tinta-suave); }
 .informe .campo-informe input { font: inherit; font-size: 1rem; color: var(--tinta); padding: 8px 10px; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--papel); }
 .ayuda-informe { margin: 4px 0 0; font-size: .82rem; color: var(--tinta-suave); }
+/* Lo que todavía no está a salvo se lee sin buscarlo: quien no vea «No cierres todavía» cerrará. */
+.ayuda-informe[data-como-queda="falta"] { font-size: 1rem; font-weight: 600; color: inherit; }
 .informe-texto { width: 100%; margin-top: 10px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; padding: 8px; border: 1px solid var(--linea); border-radius: var(--radio-control); background: var(--papel); color: var(--tinta); }
 
 .pie { margin-top: 36px; color: var(--tinta-suave); font-size: .82rem; }
@@ -2168,3 +2170,11 @@ svg.reja .reja-play.suena .reja-play-triangulo { fill: #fff; }
 .mensajes-cp .intentos { font-weight: normal; color: var(--tinta-suave); }
 svg.reja .hueco.activa { stroke: var(--acento); stroke-width: 3.4; }
 svg.reja .hueco.mal { stroke: var(--mal); stroke-width: 3.4; }
+
+/* ---------- La cuenta (`puente.js`) ----------
+   La barra y la puerta traen su propio aspecto, el mismo en todas las aplicaciones. Aquí solo
+   se colocan, y se esconde el ejercicio mientras no se sepa quién va a hacerlo. */
+#puente-barra, #puente-puerta, #puente-aviso { max-width: 1068px; margin: 8px auto; padding: 0 16px; }
+#puente-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-family: var(--fuente-ui); }
+#puente-aviso p { margin: 0; }
+body.sin-entrar .cabecera, body.sin-entrar .envoltorio { display: none; }

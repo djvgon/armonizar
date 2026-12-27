@@ -3887,6 +3887,26 @@ de cada nota del bajo pulsando botones y recibe la corrección al terminar.
       sin motivo.
     - Avisa antes de cambiar si hay cambios sin guardar, como las flechas de recorrido.
 
+274. **La práctica se guarda sola: el registro sustituye al envío** (Diego, 21 y 22/12/2026).
+    Deroga lo que las decisiones 61, 64 y 264 dicen del envío por formulario, y lo que la 234 y
+    la 245 dicen de `envio.json`, que deja de existir.
+    - **Quién habla con el registro**: solo `js/puente.js`. La pieza común vive en otro
+      repositorio, `djvgon/puente-de-mando`, y no sabe nada de armonía. Si no carga o falla, se
+      practica igual, sin guardar y diciéndolo.
+    - **Entrar.** Una ficha (`#f=`) o un ejercicio (`#e=`) repartidos piden haber entrado; la
+      práctica libre y `#ej=`, no. `await Puente.preparar()` va antes de leer la dirección,
+      porque al volver de Google es la pieza la que repone la ficha.
+    - **Qué se guarda.** La pasada, al abrir la ficha: título, lecciones como dato, filtro y
+      fragmentos. Una foto en cada «Comprobar». Las ayudas, las escuchas, los controles y «Ver la
+      solución», por la pulsación. Al terminar, los valores de `Envio.valores`, los mismos que
+      rellenaban el formulario, con el nombre vacío. Nunca un nombre ni un correo.
+    - **El formato de cada dato está declarado** en `puente-de-mando`,
+      `base-de-datos/` (`002-armonizar.sql` y `006-contrapunto.sql`): un campo de más y la base de datos lo rechaza.
+    - **Ya no hay puerta.** Se guarda toda ficha terminada. El mínimo lo da la hoja de Diego a
+      través de `Puente.liston()` y solo informa; sin mínimo no hay dragón.
+    - **Retomar.** `armonizar.ficha` lleva también el identificador de la pasada. El ejercicio a
+      medias conserva su primer intento, y una ficha de otra persona no se retoma ni se enseña.
+
 272. **El bajo deducido en el acorde pivote: cada acorde se construye en SU tono**
     (28/10/2026, Diego, revisando A-14-01: «el acorde 15 está mal. El bajo no debería ser fa,
     pues el acorde seleccionado por defecto es tónica de la menor, así que debería ser la» y

@@ -7,8 +7,8 @@
    NOTA, que es lo que permite después saber en qué contenidos falla: no basta
    con contar los fallos, hace falta saber cuántas veces apareció cada cosa.
 
-   Nada de esto sale del navegador por su cuenta. El módulo solo mide y arma el
-   informe; enviarlo es decisión del alumno, al terminar.
+   El módulo solo mide y arma el resumen. De guardarlo en la cuenta del alumno, si ha
+   entrado, se ocupa `puente.js`.
 
    El reloj cuenta TIEMPO DE TRABAJO: se para cuando la pestaña queda en segundo
    plano, para no medir el rato que el móvil estuvo en el bolsillo.
@@ -19,7 +19,7 @@
      Registro.anotarCorreccion(ej, estado)      · en cada corrección
      Registro.cerrarEjercicio()
      Registro.resumen()                         · {…} con todo
-     Registro.informeTexto() / Registro.detalleCSV()
+     Registro.contenidosCompactos() / Registro.codigo()
    ===================================================================== */
 
 const Registro = (() => {
@@ -27,6 +27,7 @@ const Registro = (() => {
   const CLAVE = 'armonizar.practica';
   let p = null;            // práctica en curso
   let ej = null;           // ejercicio en curso
+  let aMedias = null;      // el que estaba a medias al recargar, con su primer intento
   let reloj = null;
 
   /* ---------- Reloj de trabajo ---------- */
@@ -154,6 +155,14 @@ const Registro = (() => {
   function iniciarEjercicio(e, k) {
     cerrarEjercicio();
     reloj = nuevoReloj();
+    const m = aMedias;
+    aMedias = null;
+    if (m && m.k === (k || 0) + 1 && m.id === (e.id || '')) {
+      reloj.ms = m.ms || 0;
+      delete m.ms;
+      ej = m;
+      return;
+    }
     ej = {
       k: (k || 0) + 1,
       id: e.id || '',
@@ -176,6 +185,9 @@ const Registro = (() => {
     ej = null; reloj = null;
     guardar();
   }
+
+  // Cuántas veces se ha comprobado ya el ejercicio en curso, y cómo salió la primera
+  const enCurso = () => ({ intentos: ej ? ej.intentos : 0, primero: ej ? ej.primero : null });
 
   /* Se llama en CADA corrección. La primera es la que cuenta para la nota; las
      siguientes solo dicen si el alumno arregló sus errores. */
@@ -276,8 +288,6 @@ const Registro = (() => {
     guardar();
   }
 
-  const fijarAlumno = nombre => { if (p) { p.alumno = String(nombre || '').trim().slice(0, 80); guardar(); } };
-
   /* ---------- Resumen ---------- */
   function resumen() {
     if (!p) return null;
@@ -331,7 +341,7 @@ const Registro = (() => {
     return [...m.values()].sort((a, b) => (b.fallos - a.fallos) || (b.veces - a.veces));
   }
 
-  /* Los contenidos de la práctica en una línea, para el formulario del profesor:
+  /* Los contenidos de la práctica en una línea, para la hoja del profesor:
      TODOS los acordes que salieron, con fallos y apariciones, no solo los fallados.
      Sin el denominador no se pueden sumar prácticas: «el V/V se falló 12 veces» no
      dice nada si no se sabe si salió 15 veces o 200. Formato «acorde=fallos/veces»,
@@ -341,29 +351,6 @@ const Registro = (() => {
   }
 
   const mmss = s => (s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s');
-
-  /* Informe en texto: lo que el alumno copia y pega en la tarea de Classroom,
-     donde ya está identificado. Compacto, legible y con un código al final que
-     permite volcarlo a una hoja de cálculo sin transcribirlo a mano. */
-  function informeTexto() {
-    const r = resumen();
-    if (!r) return '';
-    const l = [];
-    l.push('PRÁCTICA ARMÓNICA — informe');
-    if (r.alumno) l.push('Alumno: ' + r.alumno);
-    l.push('Práctica: ' + (r.titulo || '(sin título)'));
-    l.push('Fecha: ' + new Date(r.fecha).toLocaleString('es-ES'));
-    l.push('Ejercicios: ' + r.hechos + ' de ' + r.previstos + (r.completa ? '' : ' (INCOMPLETA)'));
-    l.push('NOTA (primer intento): ' + r.nota10.toString().replace('.', ',') + ' sobre 10');
-    l.push('Aciertos al primer intento: ' + r.aciertosPrimero + ' de ' + r.notas + ' (' + r.pctPrimero + ' %)');
-    l.push('Aciertos tras corregir: ' + r.aciertosFinal + ' de ' + r.notas + ' (' + r.pctFinal + ' %)');
-    l.push('Tiempo de trabajo: ' + mmss(r.segundos));
-    const cont = porContenido().filter(x => x.fallos);
-    if (cont.length) l.push('Más fallado: ' + cont.slice(0, 5).map(x => x.acorde + ' (' + x.fallos + '/' + x.veces + ')').join(', '));
-    l.push('');
-    l.push('CÓDIGO: ' + codigo(r));
-    return l.join('\n');
-  }
 
   // Fecha y hora LOCALES en formato fijo: la hora que el alumno vio en su reloj
   function fechaLocal(iso) {
@@ -386,16 +373,8 @@ const Registro = (() => {
     ].join(';');
   }
 
-  // Detalle nota a nota, para el análisis fino
-  function detalleCSV() {
-    if (!p) return '';
-    const cab = 'ejercicio;leccion;modo;tonalidad;nota;gradoBajo;acorde;funcion;papel;contenido;bien;falla';
-    return [cab].concat(p.notas.map(x => [x.ej, x.leccion, x.modo, x.tonalidad, x.nota, x.gradoBajo, x.acorde, x.funcion, x.papel, x.contenido, x.bien, x.falla].join(';'))).join('\n');
-  }
-
   /* ---------- Copia de seguridad en el navegador ----------
-     Si el alumno cierra la pestaña antes de enviar, la práctica no se pierde: al
-     volver, la aplicación puede ofrecerle enviarla. */
+     Si el alumno cierra la pestaña a media ficha, no la pierde: al volver, la retoma. */
   /* Al guardar hay que consolidar el reloj: mientras corre, el tiempo vivido está en
      `desde` (una marca de hora de ESTA sesión), no en `ms`. Si se guardara tal cual, al
      reanudar en otra sesión esa marca no valdría nada y el tiempo trabajado se perdería. */
@@ -403,9 +382,15 @@ const Registro = (() => {
     if (!p) return null;
     const r = p.reloj;
     const ms = r ? r.ms + (r.desde !== null ? Date.now() - r.desde : 0) : 0;
-    return Object.assign({}, p, { reloj: { ms, desde: null } });
+    /* El ejercicio a medias viaja también, si ya se comprobó alguna vez: su primer intento es
+       el que cuenta, y una recarga no puede borrarlo (Diego, 21/12/2026). */
+    const a = ej && ej.intentos ? Object.assign({}, ej, { ms: reloj.ms + (reloj.desde !== null ? Date.now() - reloj.desde : 0) }) : null;
+    return Object.assign({}, p, { reloj: { ms, desde: null }, aMedias: a || aMedias });
   }
+  /* Solo se guarda lo que luego se puede retomar: las fichas de la pantalla principal. Un
+     ejercicio suelto o una ficha de contrapunto pisarían la que hubiera a medias. */
   function guardar() {
+    if (!p || p.tipo !== 'ficha' || p.modo === 'contrapunto') return;
     try { const s = instantanea(); if (s) localStorage.setItem(CLAVE, JSON.stringify(s)); } catch (e) { /* sin almacenamiento */ }
   }
   function recuperar() {
@@ -414,15 +399,17 @@ const Registro = (() => {
 
   /* Retoma una práctica guardada (el alumno cerró la pestaña a media ficha).
      Dos cuidados: el reloj guardado trae un «desde» de otra sesión, que hay que
-     descartar para no contar como trabajo el rato que estuvo cerrada; y el detalle
-     del ejercicio que quedó a medias se tira, porque ese ejercicio se repite entero
-     y si no se contaría dos veces. */
+     descartar para no contar como trabajo el rato que estuvo cerrada; y del ejercicio que
+     quedó a medias se conserva el primer intento, con su detalle, si llegó a comprobarlo:
+     se sigue contando desde ahí, y lo que haga ahora ya es el segundo. */
   function restaurar(guardada) {
     if (!guardada || !guardada.ejercicios) return null;
     p = guardada;
     p.reloj = { ms: (p.reloj && p.reloj.ms) || 0, desde: document.hidden ? null : Date.now() };
     const hechos = p.ejercicios.length;
-    p.notas = (p.notas || []).filter(x => x.ej <= hechos);
+    aMedias = p.aMedias || null;
+    delete p.aMedias;
+    p.notas = (p.notas || []).filter(x => x.ej <= hechos || (aMedias && x.ej === aMedias.k));
     ej = null; reloj = null;
     guardar();
     return p;
@@ -573,6 +560,6 @@ const Registro = (() => {
 
   return { formulasDe, formulasFalladas, contexto,
     iniciarPractica, iniciarEjercicio, cerrarEjercicio, anotarCorreccion,
-    iniciarUnidad, anotarUnidad, fijarAlumno,
-    resumen, porContenido, contenidosCompactos, porContenidoCurso, contenidosCurso, informeTexto, detalleCSV, codigo, recuperar, restaurar, olvidar, mmss, fechaLocal };
+    iniciarUnidad, anotarUnidad, enCurso,
+    resumen, porContenido, contenidosCompactos, porContenidoCurso, contenidosCurso, codigo, recuperar, restaurar, olvidar, mmss, fechaLocal };
 })();

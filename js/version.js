@@ -65,6 +65,9 @@ const Version = (() => {
 
   function saltar() {
     if (!nueva || !(nueva > propia) || recienSaltado()) return false;
+    /* Al volver de entrar con Google, la ficha no está en la dirección hasta que `puente.js`
+       la repone: saltar en ese momento la perdería. */
+    if (/[?&](code|error)=/.test(location.search || '')) return false;
     location.replace(location.pathname + '?r=' + sello + (location.hash || ''));
     return true;
   }

@@ -1371,6 +1371,14 @@ const Banco = (() => {
     return f;
   }
 
+  /* Un código corto del filtro, para que dos fichas sin título no se confundan (decisión 109) */
+  function codigoDeFicha(filtro) {
+    const txt = JSON.stringify(filtro);
+    let h = 2166136261;
+    for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ((h >>> 0).toString(36) + '0000').slice(0, 4);
+  }
+
   /* ---------- El archivo del banco ---------- */
 
   const archivo = entradas => ({ version: VERSION, creado: new Date().toISOString().slice(0, 10), fragmentos: entradas });
@@ -1452,14 +1460,17 @@ const Banco = (() => {
     'A-23': 'Marchas progresivas (II)',
     /* La primera `Co-` (Diego, 15/10/2026: «el piloto va dentro de armonizar, como modo
        nuevo, con `Co-1` y su pestaña en el mismo cuaderno»). El TÍTULO lo propongo yo y
-       está a falta de su visto bueno: es lo que verán los alumnos. */
-    'Co-1': 'Retardos (a 2 voces)'
+       está a falta de su visto bueno: es lo que verán los alumnos.
+       Desde el 23/12/2026 es la `Co-2` («Estoy de acuerdo. Retardos como Co-2»): el número
+       es el de la unidad de su cuadernillo. La `Co-1` queda libre para «Terceras y sextas»;
+       los enlaces repartidos antes con `Co-1` los traduce `contrapunto.js`. */
+    'Co-2': 'Retardos (a 2 voces)'
   };
 
   /* ---------- DE QUÉ CUADERNO SALE UNA LECCIÓN (decisión 266, Diego 16/10/2026) ----------
 
      Las lecciones `A-` son los temas de su libro de Armonía, y por eso `rotuloLeccion` las
-     escribe «Tema 5 · …». La `Co-1` no: sale de otro cuaderno suyo, «Esquemas a dos y tres
+     escribe «Tema 5 · …». La `Co-2` no: sale de otro cuaderno suyo, «Esquemas a dos y tres
      voces para elaborar un preludio barroco», donde los retardos son la **Unidad 2**.
      Llamarla «Tema 1» sería mentirle al alumno, que tiene el cuaderno delante.
 
@@ -1468,7 +1479,7 @@ const Banco = (() => {
      indica en las tareas de práctica armónica el tema del libro, que se está trabajando la
      Unidad 2. Retardos, y entre paréntesis el nombre del cuadernillo». */
   const CUADERNOS = {
-    'Co-1': { rotulo: 'Unidad 2', obra: 'Esquemas a dos y tres voces para elaborar un preludio barroco' }
+    'Co-2': { rotulo: 'Unidad 2', obra: 'Esquemas a dos y tres voces para elaborar un preludio barroco' }
   };
   const cuadernoDe = lec => (lec ? (CUADERNOS[leccionCanonica(lec)] || null) : null);
 
@@ -1665,7 +1676,7 @@ const Banco = (() => {
   }
 
   return { VERSION, MODOS, modoDe, vozDeModo, paginaDeModo, entrada, nivel, nivelBase, cumple, filtrar, elegir, compasesDe,
-    ejercicio, repertorioDe, codificar, decodificar, archivo, leerArchivo, lecciones, comparaLecciones, etiquetar,
+    ejercicio, repertorioDe, codificar, decodificar, codigoDeFicha, archivo, leerArchivo, lecciones, comparaLecciones, etiquetar,
     transportarEntrada, transportada, tonicasDeFicha, tonicaEn,
     analizarVoz: analizar, companeraDe: companera,
     candidatas, rejillaAutomatica, enRejilla, conNotasReales, conTiempo, pulso, posicionDe, rehacerConRejilla,

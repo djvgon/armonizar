@@ -148,9 +148,16 @@
     if (sonando) { sonando.classList.remove('sonando'); sonando = null; }
   }
 
+  /* Se apunta en la práctica que abrió esta ventana, que es la que sabe de qué ejercicio se trata.
+     Si se ha llegado aquí por la dirección, no hay a quién decírselo. */
+  function apuntarEscucha() {
+    try { (window.Puente || window.opener.Puente).ayuda('cifrados_oir'); } catch (e) { /* sin práctica detrás */ }
+  }
+
   function tocar(bajo, voces, boton) {
     if (sonando === boton) { parar(); return; }
     parar();
+    apuntarEscucha();
     if (!voces) return;
     const nb = Teoria.nota(bajo);
     try {
