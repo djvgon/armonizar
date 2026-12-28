@@ -3847,7 +3847,7 @@
    },
    "tonalidadSegura": true,
    "compas": [
-    4,
+    3,
     4
    ],
    "bajo": {
@@ -3864,9 +3864,19 @@
       [
        "D3",
        1
-      ],
+      ]
+     ],
+     [
       [
        "G2",
+       1
+      ],
+      [
+       null,
+       1
+      ],
+      [
+       null,
        1
       ]
      ]
@@ -3903,9 +3913,19 @@
       [
        "A4",
        1
-      ],
+      ]
+     ],
+     [
       [
        "G4",
+       1
+      ],
+      [
+       null,
+       1
+      ],
+      [
+       null,
        1
       ]
      ]
@@ -3933,10 +3953,11 @@
    "etiquetas": {
     "voces": "ambas",
     "notas": 4,
-    "compases": 1,
+    "compases": 2,
     "modo": "menor",
     "alteraciones": 2,
     "modula": false,
+    "cuatro": false,
     "cifras": [
      "53",
      "7+"
@@ -3945,8 +3966,8 @@
     "nivel": 2
    },
    "formulaTST": false,
-   "cerrado": "2026-09-28",
-   "huella": "4c478e339668fdb6",
+   "cerrado": "2026-12-28",
+   "huella": "23baa30ede9aedb5",
    "tocado": "2026-10-16T22:23:11.902Z"
   },
   {
