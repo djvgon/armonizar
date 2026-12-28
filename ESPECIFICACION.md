@@ -821,7 +821,8 @@ de cada nota del bajo pulsando botones y recibe la corrección al terminar.
       desplegable del configurador, y **solo** cuando el ejercicio la usa: los ejercicios
       sin dominantes secundarias siguen viendo T, S y D a secas.
     - **Sintaxis.** El V/V resuelve en la dominante —es su tónica momentánea—: `DD → D` es
-      el único enlace admitido, y no se vuelve de D a DD. El VI que precede a un V/V hace
+      la única salida admitida. **Corregido el 28/12/2026 (Diego):** «lo importante de DD no es
+      lo que lleva antes, sino en dónde resuelve»; de D a DD sí se puede ir (`V – V/V – V`). El VI que precede a un V/V hace
       de subdominante, igual que cuando precede a un V. Así el giro completo es
       **T – S – DD – D – T**.
     - **Por dentro no cambia nada.** El acorde sigue siendo la séptima de dominante

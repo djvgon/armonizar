@@ -1748,13 +1748,15 @@
     try {
       if (i > 0) {
         const ant = suyo(i - 1);
-        if (ant && Reglas.sincopaBajo(ej, i, ant.cifra, cifra)) return 'el ' + acorde + ' ya sonaba en el acorde anterior y aquí cae en parte fuerte: en el tiempo fuerte la armonía ha de cambiar';
-        const e = ant ? Reglas.enlaceAlumno(ej, i, ant, par) : { ok: true };
+        const previas = ej.respuestas.slice(0, i).map((x, k) => { const a = suyo(k); return a ? a.cifra : null; });
+        if (ant && Reglas.sincopaBajo(ej, i, ant.cifra, cifra, previas)) return 'el ' + acorde + ' ya sonaba en el acorde anterior y aquí cae en parte fuerte: en el tiempo fuerte la armonía ha de cambiar';
+        const e = ant ? Reglas.enlaceAlumno(ej, i, ant, par, previas) : { ok: true };
         if (!e.ok) return e.motivo;
       }
       if (!ultima) {
         const sig = modeloEn(ej, i + 1);
-        const e = sig ? Reglas.enlaceAlumno(ej, i + 1, par, sig) : { ok: true };
+        const previas = ej.respuestas.slice(0, i).map((x, k) => { const a = suyo(k); return a ? a.cifra : null; }).concat(cifra);
+        const e = sig ? Reglas.enlaceAlumno(ej, i + 1, par, sig, previas) : { ok: true };
         if (!e.ok) return 'con el acorde que viene después, ' + e.motivo;
       }
     } catch (e) { /* si algo no se puede leer, no se dice nada */ }
@@ -1945,14 +1947,17 @@
          alumno aún no ha puesto el grado, no hay acorde que juzgar y se deja pasar. */
       const idDe = res => (esSop ? (grado(res) ? grado(res) + '|' + res.cifra : null) : res.cifra);
       const idAnt = idDe(ant), idAct = idDe(r);
-      if (idAnt && idAct && Reglas.sincopaBajo(ej, i, idAnt, idAct)) {
+      /* Para saber desde cuándo suena el acorde: lo que ha escrito el alumno en las notas
+         anteriores y, donde se ha equivocado, la solución; un fallo suyo no arrastra otro. */
+      const previas = estado.resultados.slice(0, i).map((x, k) => (x.okCifra && idDe(x)) || (ej.respuestas[k] || [])[0] || null);
+      if (idAnt && idAct && Reglas.sincopaBajo(ej, i, idAnt, idAct, previas)) {
         r.okEnlace = false; r.ok = false;
         r.enlace = 'síncopa armónica: el acorde entra en parte débil y se prolonga sobre la fuerte; en el tiempo fuerte la armonía ha de cambiar';
         return;
       }
       if (!grado(ant) || !grado(r)) return;
       if (esSop && (!ant.okRomano || !r.okRomano)) return;
-      const e = Reglas.enlaceAlumno(ej, i, { romano: grado(ant), cifra: ant.cifra }, { romano: grado(r), cifra: r.cifra });
+      const e = Reglas.enlaceAlumno(ej, i, { romano: grado(ant), cifra: ant.cifra }, { romano: grado(r), cifra: r.cifra }, previas);
       if (!e.ok) { r.okEnlace = false; r.enlace = e.motivo; r.ok = false; }
     });
     // Y, cuando la cifra no vale, por qué no vale (decisión 119)

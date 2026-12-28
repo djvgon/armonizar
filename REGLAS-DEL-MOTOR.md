@@ -190,6 +190,15 @@ acorde es el mismo, hay síncopa igual.
 Donde la música la justifica, el fragmento lo dice en el banco (`sincopaAdmitida`), no cuenta
 como error y al acertar se le explica al alumno. Hoy, solo `A-7-22` (Soprano, notas 3 y 4).
 
+**No hay síncopa si el acorde ya sonaba desde el comienzo del compás** (Diego, 28/12/2026):
+I6 – I | I6, con el primer I6 en la cabeza del compás, vale; cuenta el mismo acorde en
+cualquier inversión. Si el bajo no se mueve al llegar a la parte fuerte, sigue contando como error.
+
+**Sucesiones admitidas** (Diego, 28/12/2026): el V/V puede venir de la dominante, porque lo que
+cuenta es dónde resuelve; la sensible del bajo baja al 6.º grado en V6 – V/V+6 – V, y el V sube
+al IV6 (5.º y 6.º del bajo), las dos por la regla de la octava. Entre una frase y la siguiente
+—un silencio, o una nota señalada en el banco con `frases`— no se limita la sucesión.
+
 □ **R‑24 · El 6/4 cadencial no cuenta como repetición.**
 I6/4 – V sobre el mismo bajo es otra armonía, no la misma prolongada.
 

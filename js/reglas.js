@@ -43,7 +43,10 @@ const Reglas = (() => {
   // Lista plana de notas del ejercicio (objetos nota; los silencios no cuentan).
   function notasDe(ej) { return Teoria.notasDeCompases(ej.compases).map(n => Teoria.nota(n)); }
   // Frases: un silencio corta, de modo que la nota anterior es un final y la siguiente un comienzo
-  const cortesDe = ej => Teoria.cortes(ej.compases);
+  /* Dónde empieza una frase nueva: tras un silencio y en las notas que el banco señala en
+     `frases` (desde cero). Diego, 28/12/2026: «entre divisiones de frase no se tiene en cuenta
+     limitaciones de sucesiones». La conducción de voces no usa esto: solo mira los silencios. */
+  const cortesDe = ej => Teoria.cortes(ej.compases).map((c, i) => c || !!(ej.frases && ej.frases.includes(i)));
 
   function contexto(notas, i, ton, cortes) {
     const cor = cortes || [];
@@ -455,10 +458,40 @@ const Reglas = (() => {
     return !!(ej.sincopaAdmitida && ej.sincopaAdmitida.nota === i);
   }
 
-  function sincopaBajo(ej, i, cifraAnt, cifraAct) {
+  /* EL ACORDE QUE YA SONABA DESDE EL COMIENZO DEL COMPÁS (Diego, 28/12/2026): «como el I ya
+     sonaba desde comienzo del compás, no hay síncopa armónica». Hay síncopa cuando el acorde
+     ENTRA en parte débil y se prolonga sobre la fuerte; en I6 – I | I6, con el primer I6 en
+     la cabeza del compás, entró en la parte fuerte. Se retrocede desde la nota i mientras
+     siga siendo el MISMO acorde, cambie o no de inversión, hasta dar con una cabeza de
+     compás. Repetir el acorde SIN MOVER EL BAJO sobre la parte fuerte sigue contando como
+     error (Diego, 28/12/2026): si no, I – I – I valdría donde se pide I – V – I. `previas` son los acordes de las notas anteriores, escritos como los pide
+     `acordeDeId`; sin ellos no se sabe desde cuándo suena y la regla se queda como estaba. */
+  function suenaDesdeElCompas(ej, i, previas, idAnt, idAct) {
+    if (!previas) return false;
+    const fuerzas = Teoria.fuerzasMetricas(ej.compases, ej.compas);
+    const cortes = cortesDe(ej), notas = notasDe(ej), tons = Teoria.tonalidadesPorNota(ej);
+    const clave = (k, id) => {
+      const a = id ? acordeDeId(id, notas[k], tons[k]) : null;
+      return a && a.cifra !== '64' ? Teoria.claveAcorde(a.cifra, a.bajo, a.ton) : null;
+    };
+    try {
+      const suya = clave(i, idAct);
+      if (!suya) return false;
+      const a = acordeDeId(idAnt, notas[i - 1], tons[i - 1]), b = acordeDeId(idAct, notas[i], tons[i]);
+      if (!a || !b || Teoria.clase(Teoria.nota(a.bajo)) === Teoria.clase(Teoria.nota(b.bajo))) return false;
+      for (let k = i - 1; k >= 0; k--) {
+        if (cortes[k + 1] || clave(k, k === i - 1 ? idAnt : previas[k]) !== suya) return false;
+        if (fuerzas[k] === 3) return true;
+      }
+    } catch (e) { /* si algo no se puede leer, la regla se queda como estaba */ }
+    return false;
+  }
+
+  function sincopaBajo(ej, i, cifraAnt, cifraAct, previas) {
     if (i < 1 || !cifraAnt || !cifraAct || sincopaAdmitida(ej, i)) return false;
     const fuerzas = Teoria.fuerzasMetricas(ej.compases, ej.compas);
     if (!Teoria.pideCambio(fuerzas, i) || cortesDe(ej)[i]) return false;
+    if (suenaDesdeElCompas(ej, i, previas, cifraAnt, cifraAct)) return false;
     const notas = notasDe(ej), tons = Teoria.tonalidadesPorNota(ej);
     try {
       const tAnt = tons[i - 1], tAct = tons[i];
@@ -879,10 +912,14 @@ const Reglas = (() => {
     if (reglas.pideCambio && mismoAcorde && p.claseBajo === q.claseBajo && p.cifra === q.cifra) return false;
     // Funciones: no se retrocede D → S
     const fsP = fp ? [fp] : p.funciones, fsQ = fq ? [fq] : q.funciones;
-    if (!mismoAcorde && fsP.every(f => f === 'D') && fsQ.every(f => f === 'S')) return false;
-    // La dominante secundaria (V/V, función DD) va a la dominante, y a nada más
+    /* …salvo del V al IV6 con el bajo subiendo del 5.º al 6.º, que es la regla de la octava y
+       suena como una cadencia rota (Diego, 28/12/2026). */
+    const octavaSube = p.romano === 'V' && p.cifra === '53' && q.romano === 'IV' && q.cifra === '6'
+      && [1, 2].includes((q.claseBajo - p.claseBajo + 12) % 12);
+    if (!mismoAcorde && !octavaSube && fsP.every(f => f === 'D') && fsQ.every(f => f === 'S')) return false;
+    /* La dominante secundaria (V/V, función DD) va a la dominante, y a nada más. Lo que
+       cuenta es dónde resuelve, no qué lleva delante (Diego, 28/12/2026): V – V/V – V vale. */
     if (!mismoAcorde && fsP.every(f => f === 'DS') && !fsQ.every(f => f === 'D')) return false;
-    if (!mismoAcorde && fsQ.every(f => f === 'DS') && fsP.every(f => f === 'D')) return false;
     // Subdominante → tónica: la subdominante (II, IV o VI) no vuelve a la tónica, va a la
     // dominante (regla de Diego). Única excepción: el IV como fórmula T S T (bordadura
     // I – IV – I), si está permitida, o como cadencia plagal final.
@@ -890,8 +927,11 @@ const Reglas = (() => {
       if (p.romano !== 'IV') return false;
       if (!reglas.tst && !reglas.esFinal) return false;
     }
-    // Sensible en el bajo: sube a la tónica (semitono) o sigue el mismo acorde
-    if (p.sensibleBajo && !mismoAcorde && q.claseBajo !== (p.claseBajo + 1) % 12) return false;
+    /* Sensible en el bajo: sube a la tónica (semitono) o sigue el mismo acorde. Baja al 6.º
+       grado cuando el bajo hace la regla de la octava, V6 – V/V+6 – V (Diego, 28/12/2026). */
+    const octavaBaja = p.gradoBajo === 7 && fsP.every(f => f === 'D') && q.gradoBajo === 6 && q.cifra === '+6'
+      && fsQ.every(f => f === 'DS') && (p.claseBajo - q.claseBajo + 12) % 12 === 2;
+    if (p.sensibleBajo && !mismoAcorde && !octavaBaja && q.claseBajo !== (p.claseBajo + 1) % 12) return false;
     // Séptima en el bajo (+4): baja de grado
     if (p.septimaBajo && !mismoAcorde) { const d = (p.claseBajo - q.claseBajo + 12) % 12; if (d !== 1 && d !== 2) return false; }
     /* 6/4 cadencial: resuelve en V (— o 7/+) sobre el mismo bajo. Y, cuando no cierra la
@@ -1112,15 +1152,17 @@ const Reglas = (() => {
      melodía que comparar, así que van en nulo y la conducción de voces la audita aparte la
      realización a cuatro voces. Lo que sí se dice en las dos es la SINTAXIS: qué función
      sigue a cuál, cómo resuelven la sensible, la séptima y el 6/4 cadencial. */
-  function enlaceAlumno(ej, i, parAnt, parAct) {
+  function enlaceAlumno(ej, i, parAnt, parAct, previas) {
     const p = candidatoDe(ej, i - 1, parAnt.romano, parAnt.cifra), q = candidatoDe(ej, i, parAct.romano, parAct.cifra);
-    if (!p || !q) return { ok: true, motivo: '' };
+    if (!p || !q || cortesDe(ej)[i]) return { ok: true, motivo: '' };
     const notas = notasDe(ej);
     const esSop = ej.modo === 'soprano';
     const sp = esSop ? notas[i - 1] : null, sq = esSop ? notas[i] : null;
     const fuerzas = Teoria.fuerzasMetricas(ej.compases, ej.compas);
+    const id = par => (esSop ? par.romano + '|' + par.cifra : par.cifra);
     const reglas = { tst: ej.formulaTST !== false, esFinal: i === notas.length - 1,
-      pideCambio: Teoria.pideCambio(fuerzas, i) && !cortesDe(ej)[i] && !sincopaAdmitida(ej, i) };
+      pideCambio: Teoria.pideCambio(fuerzas, i) && !cortesDe(ej)[i] && !sincopaAdmitida(ej, i)
+        && !suenaDesdeElCompas(ej, i, previas, id(parAnt), id(parAct)) };
     if (enlaceValido(p, q, sp, sq, null, null, reglas)) return { ok: true, motivo: '' };
     /* Cambio de tonalidad: el acorde que estrena el tono nuevo suena también en el
        anterior —es la otra cara del pivote (decisión 116)— y su función no es la misma en

@@ -1309,6 +1309,7 @@ const Banco = (() => {
        alumno (28/12/2026). Va en la voz, porque es un sitio de esa voz, y NO entra en la
        huella del sello: no cambia la música ni las respuestas. */
     if (parte.sincopaAdmitida) ej.sincopaAdmitida = parte.sincopaAdmitida;
+    if (parte.frases) ej.frases = parte.frases;   // notas en que empieza una frase nueva, desde cero
     if (f.pedirRomano === false) ej.pedirRomano = false;
     if (f.reintentos === false) ej.reintentos = false;
     if (f.ayudaGrados && f.ayudaGrados !== 'lista') ej.ayudaGrados = f.ayudaGrados;
