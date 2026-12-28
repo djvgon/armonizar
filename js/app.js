@@ -703,7 +703,11 @@
       } else if (resMarcas && resMarcas.faltan.includes(i)) { c.clase = 'mal'; c.texto = '¿?'; }
       celdas.push(c);
     }
-    estado.filaTonalidad = { visible: true, editable: tonalidadEditable(), celdas };
+    /* Ya comprobada, la casilla de tonalidad también reabre el ejercicio al tocarla (Diego,
+       28/12/2026), como las demás. No basta con `editable`: esa decide además qué casillas
+       vacías se dibujan, y con el ejercicio comprobado no se dibujan. */
+    const reabre = estado.modoTon === 'pedir' && !estado.tonalidadBloqueada && estado.corregido && !estado.mostrarSolucion;
+    estado.filaTonalidad = { visible: true, editable: tonalidadEditable(), reabre, celdas };
     // Rótulos encima del sistema: con las tonalidades dadas, siempre; si las pone el alumno, al mostrar la solución
     estado.etiquetas = [];
     if (estado.modoTon === 'dadas' || estado.mostrarSolucion) {

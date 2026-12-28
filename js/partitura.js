@@ -22,7 +22,7 @@
                       etiquetas:[{i, texto, clase}] (rótulos de tonalidad encima del sistema),
                       dobles:[bool] (la casilla de grado de la nota se parte en dos:
                       'romano' = tonalidad anterior, 'romano2' = nueva; pivote),
-                      romanos2:[…], filaTonalidad:{visible, editable, celdas:[{texto, clase, fija}]}
+                      romanos2:[…], filaTonalidad:{visible, editable, reabre, celdas:[{texto, clase, fija}]}
                       (fila «Tonalidad» bajo los grados, campo 'tonalidad'),
                       ocultarBajo:bool (no se dibuja el pentagrama del bajo —ni sus notas—:
                       solo las casillas y los botones ▶; ejercicio de Audición sin cerrar),
@@ -1277,16 +1277,17 @@ const Partitura = (() => {
       if (filaTon) {
         const celda = filaTon.celdas[i] || {};
         const editable = filaTon.editable && !celda.fija;     // también la nota 0 (decisión 188)
+        const pulsable = editable || (!!filaTon.reabre && !celda.fija);   // comprobada: al tocarla se reabre
         /* Una casilla vacía que además no se responde no dice nada, y repartida por los
            bloques de cada tonalidad llenaba la página de recuadros huecos. Cuando la
            tonalidad viene DADA solo se dibujan las notas donde se declara una.
            Ojo: aquí no vale un `return`, que se saltaría el botón ▶ y la solución modelo
            de esta misma nota; la condición envuelve el dibujo y ya está. */
         if (editable || celda.texto) {
-        const g = el('g', { 'data-indice': i, 'data-campo': 'tonalidad', tabindex: editable ? 0 : -1, role: editable ? 'button' : 'note',
+        const g = el('g', { 'data-indice': i, 'data-campo': 'tonalidad', tabindex: pulsable ? 0 : -1, role: pulsable ? 'button' : 'note',
           'aria-label': 'Tonalidad desde la nota ' + (i + 1) });
         const clases = ['casilla', 'casilla-ton'];
-        if (!editable) clases.push('fija');
+        if (!pulsable) clases.push('fija');
         if (celda.clase) clases.push(celda.clase);
         if (activa && editable && estado.campo === 'tonalidad') clases.push('activa');
         else if (activa && editable) clases.push('activa-nota');
@@ -1294,7 +1295,7 @@ const Partitura = (() => {
         g.setAttribute('class', clases.join(' '));
         g.appendChild(el('rect', { x: cx - ANCHO_CASILLA / 2, y: Y_TON, width: ANCHO_CASILLA, height: ALTO_TON, rx: RADIO_CASILLA, class: 'fondo' }));
         g.appendChild(el('text', { x: cx, y: Y_TON + ALTO_TON / 2 + 0.55 * SP, 'text-anchor': 'middle', class: celda.texto ? 'ton' : 'interrogante-ton' }, celda.texto || (editable && !estado.corregido ? '·' : '')));
-        if (editable && !soloLectura) {
+        if (pulsable && !soloLectura) {
           g.addEventListener('click', () => alPulsar(i, 'tonalidad'));
           g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alPulsar(i, 'tonalidad'); } });
         }
