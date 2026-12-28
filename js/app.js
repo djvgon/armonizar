@@ -1892,13 +1892,28 @@
          la cifra y la nota ya determinan el acorde, así que sale aunque no se le pida el
          grado; hace falta para juzgar la sintaxis del enlace. */
       const propio = okCifra ? cand(parejas)[0] : null;
+      /* EL ACORDE PIVOTE SE JUZGA EN LA TONALIDAD NUEVA. En la melodía, la casilla de arriba
+         del pivote es el grado en la tonalidad que TERMINA; las reglas de enlace lo leen en la
+         que rige ya en esa nota, y ese grado allí es OTRO acorde: el I de la menor es el VI de
+         Do, no su I. Se pasa al grado de la tonalidad nueva: el de la casilla de abajo, o, si
+         la casilla es una sola, el del mismo acorde leído en la nueva. */
+      const enLaQueRige = (() => {
+        const de = (pares, r) => (r ? cand(pares).find(x => gr(x) === r) || null : null);
+        if (esDoble(i)) return de(parejas, rom2);
+        const directo = de(parejas, rom);
+        if (directo || !Ejercicios.esPivote(ej, i)) return directo;
+        const comun = de(Ejercicios.parejasEn(ej, i, Ejercicios.tonalidadAntes(ej, i)), rom);
+        return comun ? parejas.find(x => x.id === comun.id) || null : null;
+      })();
+      const partido = esDoble(i) || Ejercicios.esPivote(ej, i);
       /* El acorde que el alumno ha escrito de verdad, para el esquema (decisión 122). En la
          melodía manda el grado que él ha puesto —la misma cifra puede ser de dos acordes—;
          en el bajo, el que sale de su cifra sobre esa nota. */
       const suyo = estado.modoEj === 'soprano'
-        ? (okCifra && okRomano && rom ? (cand(parejas).find(x => gr(x) === rom) || null) : null)
+        ? (okCifra && okRomano && rom ? enLaQueRige : null)
         : propio;
       return { ok: okCifra && okRomano && okRomano2 && okFuncion && okFuncion2, okCifra, okRomano, okRomano2, okFuncion, okFuncion2, okEnlace: true, enlace: '', modelo: parejas[0].cifra, modeloRomano, modeloFuncion, cifra, romano: rom, romano2: rom2, romanoReal: propio ? propio.romano : null,
+        romanoRige: partido ? (enLaQueRige ? enLaQueRige.romano : null) : rom,
         gradoReal: suyo ? suyo.romano : null, cifraReal: suyo ? suyo.cifra : null,
         funcionReal: suyo ? Teoria.funcionesDeAcorde(suyo.romano, suyo.cifra) : null,
         funcion: fun, funcion2: fun2 };
@@ -1920,7 +1935,7 @@
       /* En la melodía manda el grado que ha escrito el alumno —la misma cifra puede ser de
          dos acordes distintos—; en el bajo, el que sale de su cifra sobre esa nota, que es
          uno solo y no depende de que se le pida el grado. */
-      const grado = res => (esSop ? res.romano : res.romanoReal);
+      const grado = res => (esSop ? res.romanoRige : res.romanoReal);
       /* LA SÍNCOPA, TAMBIÉN EN LA MELODÍA DE SOPRANO (Diego, 28/9/2026, decisión 160).
          Estaba excluida con un `!esSop` porque la regla no servía allí: tomaba la melodía
          por bajo, y un error mudo hacía que contestara «aquí no hay síncopa» a todo

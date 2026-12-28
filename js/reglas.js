@@ -1119,7 +1119,7 @@ const Reglas = (() => {
     const tons = Teoria.tonalidadesPorNota(ej);
     if (!Teoria.mismaTonalidad(tons[i - 1], tons[i])) {
       const clBajo = Teoria.clase(Teoria.nota(notas[i]));
-      const antes = candidatosSoprano(notas[i], tons[i - 1], [parAct.cifra], false, null)
+      const antes = candidatosSoprano(notas[i], tons[i - 1], [parAct.cifra], false, null, !esSop)
         .filter(x => esSop || x.claseBajo === clBajo);
       if (antes.some(x => enlaceValido(p, x, sp, sq, null, null, reglas))) return { ok: true, motivo: '' };
     }
