@@ -186,6 +186,10 @@ el tiempo dividido, el 6/4 cabe en la cabeza de cualquier tiempo.
 La síncopa se mide por el acorde, no por el movimiento del bajo: si el bajo se mueve pero el
 acorde es el mismo, hay síncopa igual.
 
+□ **R‑23 bis · La síncopa no está prohibida: es poco frecuente.** (Diego, 28/12/2026)
+Donde la música la justifica, el fragmento lo dice en el banco (`sincopaAdmitida`), no cuenta
+como error y al acertar se le explica al alumno. Hoy, solo `A-7-22` (Soprano, notas 3 y 4).
+
 □ **R‑24 · El 6/4 cadencial no cuenta como repetición.**
 I6/4 – V sobre el mismo bajo es otra armonía, no la misma prolongada.
 
@@ -202,6 +206,8 @@ armonía. Los cifrados siguen siendo admisibles —el fallo es de la pareja, no 
 solo cambia cuál es el modelo.
 
 □ **R‑28 · El 6/4 cadencial, solo en parte fuerte.**
+Resuelve en V sobre el mismo bajo. Si no cierra la frase, puede pasar a V+4, que baja a I6
+(Diego, 28/12/2026; tema 9 del libro, 4.3).
 
 ---
 

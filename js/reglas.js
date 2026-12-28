@@ -447,8 +447,16 @@ const Reglas = (() => {
     } catch (e) { return null; }
   }
 
+  /* LA SÍNCOPA QUE EL PROFESOR ADMITE (Diego, 28/12/2026, sobre `A-7-22`): la síncopa
+     armónica no está prohibida, es poco frecuente. Donde la música la justifica, el banco lo
+     dice nota a nota (`sincopaAdmitida`) y ahí no se corrige; en todo lo demás, la regla
+     sigue igual. `nota` es la que cae en el tiempo fuerte, contando desde cero. */
+  function sincopaAdmitida(ej, i) {
+    return !!(ej.sincopaAdmitida && ej.sincopaAdmitida.nota === i);
+  }
+
   function sincopaBajo(ej, i, cifraAnt, cifraAct) {
-    if (i < 1 || !cifraAnt || !cifraAct) return false;
+    if (i < 1 || !cifraAnt || !cifraAct || sincopaAdmitida(ej, i)) return false;
     const fuerzas = Teoria.fuerzasMetricas(ej.compases, ej.compas);
     if (!Teoria.pideCambio(fuerzas, i) || cortesDe(ej)[i]) return false;
     const notas = notasDe(ej), tons = Teoria.tonalidadesPorNota(ej);
@@ -886,8 +894,11 @@ const Reglas = (() => {
     if (p.sensibleBajo && !mismoAcorde && q.claseBajo !== (p.claseBajo + 1) % 12) return false;
     // Séptima en el bajo (+4): baja de grado
     if (p.septimaBajo && !mismoAcorde) { const d = (p.claseBajo - q.claseBajo + 12) % 12; if (d !== 1 && d !== 2) return false; }
-    // 6/4 cadencial: resuelve en V (— o 7/+) sobre el mismo bajo
-    if (p.cifra === '64' && !(q.romano === 'V' && (q.cifra === '53' || q.cifra === '7+'))) return false;
+    /* 6/4 cadencial: resuelve en V (— o 7/+) sobre el mismo bajo. Y, cuando no cierra la
+       frase, puede pasar a V+4, con la séptima en el bajo, que baja a I6 (Diego, 28/12/2026;
+       tema 9 del libro, 4.3 «Usos no cadenciales»). Que esa séptima baje ya lo pide la regla
+       de arriba. */
+    if (p.cifra === '64' && !(q.romano === 'V' && (q.cifra === '53' || q.cifra === '7+' || q.cifra === '+4'))) return false;
     if (q.cifra === '64' && p.cifra === '64') return false;
     /* Octavas y quintas seguidas entre bajo y soprano. Solo cuando se CONOCE la melodía:
        en la armonización de bajo, las notas del ejercicio son el propio bajo, y compararlo
@@ -1109,7 +1120,7 @@ const Reglas = (() => {
     const sp = esSop ? notas[i - 1] : null, sq = esSop ? notas[i] : null;
     const fuerzas = Teoria.fuerzasMetricas(ej.compases, ej.compas);
     const reglas = { tst: ej.formulaTST !== false, esFinal: i === notas.length - 1,
-      pideCambio: Teoria.pideCambio(fuerzas, i) && !cortesDe(ej)[i] };
+      pideCambio: Teoria.pideCambio(fuerzas, i) && !cortesDe(ej)[i] && !sincopaAdmitida(ej, i) };
     if (enlaceValido(p, q, sp, sq, null, null, reglas)) return { ok: true, motivo: '' };
     /* Cambio de tonalidad: el acorde que estrena el tono nuevo suena también en el
        anterior —es la otra cara del pivote (decisión 116)— y su función no es la misma en
@@ -1134,7 +1145,7 @@ const Reglas = (() => {
     else if (!mismoAcorde && p.funciones.every(f => f === 'DS') && !q.funciones.every(f => f === 'D')) motivo = 'la dominante de la dominante (V/V) resuelve en la dominante: es su tónica momentánea';
     else if (p.sensibleBajo && !mismoAcorde && q.claseBajo !== (p.claseBajo + 1) % 12) motivo = 'la sensible en el bajo (' + Teoria.nombreEs(p.bajo) + ') ha de subir a la tónica';
     else if (p.septimaBajo && !mismoAcorde) motivo = 'la séptima en el bajo (' + Teoria.nombreEs(p.bajo) + ') ha de bajar de grado';
-    else if (p.cifra === '64') motivo = 'el 6/4 cadencial resuelve en V sobre el mismo bajo';
+    else if (p.cifra === '64') motivo = 'el 6/4 cadencial resuelve en V sobre el mismo bajo; si no cierra la frase, puede pasar a V+4, que baja a I6';
     else if (!mismoAcorde && p.funciones.every(f => f === 'D') && q.funciones.every(f => f === 'S')) motivo = 'no se vuelve de la dominante a la subdominante';
     else if (esSop) {
       const csP = Teoria.clase(Teoria.nota(notas[i - 1]));

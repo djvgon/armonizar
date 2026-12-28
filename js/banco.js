@@ -1305,6 +1305,10 @@ const Banco = (() => {
     // el bajo dice si la lección admite las dominantes secundarias (II+6).
     if (acordesFinal.length) ej.acordes = acordesFinal;
     if (modo === 'soprano' && f.formulaTST === false) ej.formulaTST = false;
+    /* La síncopa armónica que Diego admite en este fragmento, con la nota que la explica al
+       alumno (28/12/2026). Va en la voz, porque es un sitio de esa voz, y NO entra en la
+       huella del sello: no cambia la música ni las respuestas. */
+    if (parte.sincopaAdmitida) ej.sincopaAdmitida = parte.sincopaAdmitida;
     if (f.pedirRomano === false) ej.pedirRomano = false;
     if (f.reintentos === false) ej.reintentos = false;
     if (f.ayudaGrados && f.ayudaGrados !== 'lista') ej.ayudaGrados = f.ayudaGrados;

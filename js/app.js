@@ -2248,6 +2248,9 @@
     const todoBien = respuestasBien && !hayQueArreglar;
     if (todoBien) {
       html += '<p class="enhorabuena">Todas las respuestas son correctas' + (estado.intento > 1 ? ' (en ' + estado.intento + ' intentos)' : '') + '.</p>';
+      /* La síncopa admitida se explica al acertar: es una advertencia, no una prohibición
+         (Diego, 28/12/2026). El texto lo firma él y viaja con el fragmento. */
+      if (ej.sincopaAdmitida && ej.sincopaAdmitida.texto) html += '<p class="mira-partitura">' + ej.sincopaAdmitida.texto + '</p>';
     } else if (!estado.mostrarSolucion) {
       /* Un aviso de conducción de voces se corrige como cualquier otro error: el alumno
          prueba otra de las cifras admisibles en las notas señaladas. */

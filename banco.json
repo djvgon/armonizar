@@ -8366,7 +8366,11 @@
       "I|53",
       "I|6"
      ]
-    ]
+    ],
+    "sincopaAdmitida": {
+     "nota": 3,
+     "texto": "Aquí hay una síncopa armónica: la tónica entra en parte débil y sigue en el tiempo fuerte. No está prohibida, pero es poco frecuente: lo habitual es cambiar de acorde en el tiempo fuerte. Aquí funciona porque los dos primeros compases prolongan la tónica, lo que se puede ver en el ritmo de la melodía."
+    }
    },
    "nivelManual": null,
    "avisos": [],
