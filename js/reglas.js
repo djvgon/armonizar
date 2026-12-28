@@ -182,7 +182,7 @@ const Reglas = (() => {
        el II6/5 (la–do–mi → fa–la–do–re); la lectura IV6 → IV queda detrás. */
     if (c.grado === 4 && c.llegada === 'saltoDesc' && c.gradoAnt === 6 && c.gradoSig === 5)
       return R(['65', '6', '53'], 'Grado 4 entre grado 6 y grado 5: la subdominante que precede a la dominante. El 6/5 es el conjunto completo (4̂ 6̂ 1̂ 2̂); el II6 y el IV son subconjuntos suyos y valen igual.', 'R5 funcional');
-    /* 2̂ que salta a 5̂: II, II7 — y, desde la lección A-17, el V/V EN ESTADO FUNDAMENTAL
+    /* 2̂ que salta a 5̂: II, II7 — y, desde la de las dominantes secundarias, el V/V EN ESTADO FUNDAMENTAL
        (Diego, 8/10/2026: «do-re-sol-do debería entenderse como Dominante secundaria en la
        lección 17 y siguientes… en fragmentos largos habría que dar opción también a emplear
        la versión diatónica del acorde, II7»).

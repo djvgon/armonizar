@@ -803,7 +803,7 @@ const Teoria = (() => {
      (II con cifra marcada); lo que cambia es cómo se escribe y cómo se llama. */
   /* LA FUNCIÓN SE LLAMA «DS», DOMINANTE SECUNDARIA (Diego, 8/10/2026). Antes era `DD`,
      «doble dominante», que es el nombre del cifrado funcional y vale para el V/V; pero la
-     lección A-17 trae la FAMILIA —V/V, V/IV, V/II, V/III, V/VI— y la A-21 la séptima
+     lección A-17 trae la FAMILIA —V/V, V/IV, V/II, V/III, V/VI— y otra, entonces la 21, la séptima
      disminuida secundaria, que también es dominante por función. Una sola letra para todas
      ellas deja la fila de funciones en cuatro botones (T · S · D · DS) y el destino se
      compone en la fila del grado: DS, luego el acorde que hace de dominante, luego su

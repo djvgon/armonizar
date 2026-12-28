@@ -28,7 +28,7 @@
 
 const Banco = (() => {
 
-  const VERSION = 1;
+  const VERSION = 2;          // 2: el índice de A4 del 28/12/2026 (ver INDICE_ANTERIOR)
 
   /* `pagina` es la portada de cada tipo: una dirección distinta por tipo de ejercicio, para
      que Classroom etiquete el enlace con el nombre que le corresponde (decisión 58). Todas
@@ -1361,7 +1361,10 @@ const Banco = (() => {
   /* ---------- El filtro viaja en la URL ---------- */
 
   function codificar(filtro) {
-    const txt = JSON.stringify(filtro);
+    /* La marca del índice va solo si la ficha nombra un tema que cambió de sitio: los demás
+       enlaces salen como siempre. */
+    const nombra = [filtro.leccion].concat(filtro.lecciones || []).some(cambioDeSitio);
+    const txt = JSON.stringify(nombra ? Object.assign({}, filtro, { indice: INDICE }) : filtro);
     const b64 = btoa(unescape(encodeURIComponent(txt)));
     return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -1372,7 +1375,9 @@ const Banco = (() => {
     /* UNA FICHA REPARTIDA ANTES DEL 8/10/2026 lleva dentro el código viejo de su lección
        (`A3-1`). Se traduce aquí, que es por donde entra TODA ficha, venga del enlace, del
        QR o del historial: así ninguna hoja entregada deja de funcionar. */
-    if (f && f.leccion) f.leccion = leccionCanonica(f.leccion);
+    const alDeHoy = f && f.indice >= INDICE ? leccionCanonica : delIndiceAnterior;
+    if (f && f.leccion) f.leccion = alDeHoy(f.leccion);
+    if (f && Array.isArray(f.lecciones)) f.lecciones = [...new Set(f.lecciones.map(alDeHoy))];
     return f;
   }
 
@@ -1387,11 +1392,33 @@ const Banco = (() => {
   /* ---------- El archivo del banco ---------- */
 
   const archivo = entradas => ({ version: VERSION, creado: new Date().toISOString().slice(0, 10), fragmentos: entradas });
+  /* Un banco guardado antes del 28/12/2026 —el de este navegador o un archivo descargado—
+     pasa al índice de hoy al leerlo: el tema y el nombre de cada fragmento. Ni el tema ni el
+     nombre entran en la huella, así que los cerrados siguen cerrados. */
+  function alIndiceDeHoy(entradas) {
+    const mueve = e => cambioDeSitio(e.leccion);
+    const usados = new Set(entradas.filter(e => !mueve(e)).map(e => e.id));
+    entradas.filter(mueve).forEach(e => {
+      const antes = e.leccion, hoy = delIndiceAnterior(antes);
+      e.leccion = hoy;
+      if (LECCIONES[hoy]) e.leccionNombre = LECCIONES[hoy];
+      if (String(e.id || '').indexOf(antes + '-') === 0) {
+        const cola = e.id.slice(antes.length + 1);
+        let id = hoy + '-' + cola;
+        // Dos temas de antes pueden ser hoy el mismo: el segundo toma el primer número libre
+        for (let n = 1; usados.has(id); n++) id = hoy + '-' + String(n).padStart(2, '0');
+        e.id = id;
+      }
+      usados.add(e.id);
+    });
+    return entradas;
+  }
   function leerArchivo(txt) {
     const d = typeof txt === 'string' ? JSON.parse(txt) : txt;
     const lista = Array.isArray(d) ? d : (d && d.fragmentos);
     if (!Array.isArray(lista)) throw new Error('El archivo no tiene una lista de fragmentos.');
-    return lista.filter(e => e && (e.bajo || e.soprano));
+    const buenos = lista.filter(e => e && (e.bajo || e.soprano));
+    return d.version >= 2 ? buenos : alIndiceDeHoy(buenos);
   }
   /* Las lecciones, en el orden del PROGRAMA: del 3 al 23 seguido, con el prefijo de la
      asignatura delante (`A-` Armonía, `Co-` Fundamentos). Ordenar los códigos como texto
@@ -1437,9 +1464,10 @@ const Banco = (() => {
      vive solo aquí. Cambiar uno es cambiar esta línea; ni los fragmentos
      del banco ni los nombres de los archivos se enteran.
 
-     Las lecciones 22 y 23 no se corresponden con temas del libro (Diego,
-     8/10/2026): son las dos de marchas progresivas, que van al final
-     para no mover el tramo 5–21, que ya está impreso y repartido.
+     DEL 13 EN ADELANTE EL ORDEN ES EL QUE DIO DIEGO EL 28/12/2026 para 4.º, y ya no es
+     el del libro impreso, donde la modulación al V es el tema 13 y la modulación al
+     relativo el 14. Del 3 al 12 no cambia nada. Los códigos de antes se traducen con
+     INDICE_ANTERIOR.
      =================================================================== */
   const LECCIONES = {
     'A-3':  'Melodías y esquemas de acordes. Escritura para coro',
@@ -1452,15 +1480,15 @@ const Banco = (() => {
     'A-10': 'El VI y IV6',
     'A-11': 'El II7',
     'A-12': 'Otros usos del IV, IV6 y VI',
-    'A-13': 'La modulación al V',
-    'A-14': 'La modulación al relativo',
-    'A-15': 'Modulación diatónica al resto de tonos (1 alteración)',
-    'A-16': 'Modulación diatónica al resto de tonos (2 alteraciones)',
-    'A-17': 'Las dominantes secundarias',
-    'A-18': 'Préstamos del homónimo',
-    'A-19': 'La sexta napolitana',
-    'A-20': 'La séptima disminuida (dominante)',
-    'A-21': 'La séptima disminuida (dominante secundaria)',
+    'A-13': 'Repaso: V7 y VII7',
+    'A-14': 'Serie de quintas',
+    'A-15': 'Dominante secundaria del V',
+    'A-16': 'Las demás dominantes secundarias',
+    'A-17': 'Préstamos del homónimo',
+    'A-18': 'La modulación al V',
+    'A-19': 'La modulación al relativo',
+    'A-20': 'Modulación a los demás tonos',
+    'A-21': 'La sexta napolitana',
     'A-22': 'Marchas progresivas (I)',
     'A-23': 'Marchas progresivas (II)',
     /* La primera `Co-` (Diego, 15/10/2026: «el piloto va dentro de armonizar, como modo
@@ -1541,7 +1569,30 @@ const Banco = (() => {
   const CODIGO_ANTIGUO = {
     'A3-1': 'A-5',  'A3-2': 'A-6',  'A3-3': 'A-7',  'A3-4': 'A-8',
     'A3-5': 'A-9',  'A3-6': 'A-10', 'A3-7': 'A-11', 'A3-8': 'A-12',
-    'A3-9': 'A-22', 'A4-10': 'A-13', 'A4-11': 'A-14'
+    'A3-9': 'A-22', 'A4-10': 'A-18', 'A4-11': 'A-19'
+  };
+  /* EL ÍNDICE DE A4 CAMBIÓ EL 28/12/2026 y los códigos del 13 al 21 se volvieron a repartir:
+     «A-13» era la modulación al V y ahora es el repaso. El código solo no dice de cuál de los
+     dos se trata, así que lo dice quien lo lleva:
+
+       · un enlace de ficha hecho desde entonces trae `indice: 2` (lo pone `codificar`, y
+         `f.html` en los QR); sin esa marca, su código es del índice anterior;
+       · el archivo del banco, por su `version`;
+       · el nombre de una partitura, por la cifra del curso («A4-13»), que solo llevan las de
+         antes.
+
+     Las dos de modulación a otros tonos (15 y 16) se juntan en una, y la séptima disminuida
+     (20 y 21) va con el repaso y con la dominante secundaria. */
+  const INDICE = 2;
+  const INDICE_ANTERIOR = {
+    'A-13': 'A-18', 'A-14': 'A-19', 'A-15': 'A-20', 'A-16': 'A-20', 'A-17': 'A-15',
+    'A-18': 'A-17', 'A-19': 'A-21', 'A-20': 'A-13', 'A-21': 'A-15'
+  };
+  const cambioDeSitio = lec => Object.prototype.hasOwnProperty.call(INDICE_ANTERIOR, lec);
+  // Un código escrito antes del 28/12/2026, llevado al de hoy. NO se puede aplicar dos veces.
+  const delIndiceAnterior = lec => {
+    const c = String(lec || '').trim().toUpperCase();
+    return CODIGO_ANTIGUO[c] || INDICE_ANTERIOR[c] || String(lec || '').trim();
   };
   // Un código cualquiera, viejo o nuevo, llevado al de hoy
   const leccionCanonica = lec => {
@@ -1566,13 +1617,15 @@ const Banco = (() => {
 
      Y los nombres de antes se leen tirando el dígito del curso, porque **ya estaban
      numerados por el TEMA**: «A3-5. I, V y V7» es el tema 5, o sea A-5 (su código interno
-     era A3-1, que es otra cosa); «A4-13. Modulación al V» es A-13. Comprobado contra los
+     era A3-1, que es otra cosa); «A4-13. Modulación al V» es el 13 de entonces, hoy A-18. Comprobado contra los
      19 archivos de la carpeta «Fragmentos por lecciones». */
   function leccionDeNombre(nombre) {
     const m = /^\s*([A-Za-z]{1,3})\d*\s*-\s*(\d{1,2})/.exec(String(nombre || ''));
     if (!m) return '';
     const pre = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
-    return pre + '-' + m[2];
+    const lec = pre + '-' + m[2];
+    // «A4-13. Modulación al V» es de antes del 28/12/2026: lleva la cifra del curso
+    return /^\s*[A-Za-z]{1,3}\d/.test(nombre) ? (INDICE_ANTERIOR[lec] || lec) : lec;
   }
   /* El título. Sale de la tabla, que es la única fuente; del nombre del archivo solo se
      saca cuando el código no está en ella —una lección nueva que todavía no se ha dado de
@@ -1694,6 +1747,6 @@ const Banco = (() => {
     cifraDeLoEscrito, modeloDeLoEscrito,
     huellaDe, huellaEntera, estaCerrada, cerrar, abrir, huellaRota, rotas, cuentaCerradas,
     leccionDeNombre, nombreDeLeccion, etiquetaLeccion, rotuloLeccion, temaDeLeccion,
-    nombresDeLecciones, repertorioDeLeccion, LECCIONES, CODIGO_ANTIGUO, leccionCanonica,
+    nombresDeLecciones, repertorioDeLeccion, LECCIONES, CODIGO_ANTIGUO, leccionCanonica, INDICE,
     VARIANTES, varianteDe, modeloCabe, CUADERNOS, cuadernoDe };
 })();

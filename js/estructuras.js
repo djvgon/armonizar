@@ -419,7 +419,7 @@
      fragmento no es más música que otro, y cambiar de lección no puede cambiar el tamaño de
      la música (Diego, 27/9/2026)—. Se calcula una vez, midiendo los cincuenta y nueve
      prototipos, y es la mayor con la que cabe en el renglón el MÁS ANCHO de todos (el de
-     ocho compases del tema 13), nunca mayor que el tamaño natural.
+     ocho compases de la modulación al V), nunca mayor que el tamaño natural.
 
      Y hay una segunda condición: los fragmentos BREVES de una misma estructura tienen que
      caber en el MISMO renglón, porque son variantes de lo mismo y separarlos rompe la

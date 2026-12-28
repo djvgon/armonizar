@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "creado": "2026-12-25",
  "fragmentos": [
   {
@@ -18683,8 +18683,8 @@
    "huella": "d347404611424a67"
   },
   {
-   "id": "A-13-01",
-   "leccion": "A-13",
+   "id": "A-18-01",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -18835,8 +18835,8 @@
    "huella": "70ac546cba73aa2b"
   },
   {
-   "id": "A-13-02",
-   "leccion": "A-13",
+   "id": "A-18-02",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -18995,8 +18995,8 @@
    "huella": "3572fd507aafaa3f"
   },
   {
-   "id": "A-13-03",
-   "leccion": "A-13",
+   "id": "A-18-03",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -19141,8 +19141,8 @@
    "huella": "791ecd01b465a600"
   },
   {
-   "id": "A-13-04",
-   "leccion": "A-13",
+   "id": "A-18-04",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -19309,8 +19309,8 @@
    "huella": "1d533c40910a52df"
   },
   {
-   "id": "A-13-05",
-   "leccion": "A-13",
+   "id": "A-18-05",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -19450,8 +19450,8 @@
    "huella": "821db295002031f0"
   },
   {
-   "id": "A-13-06",
-   "leccion": "A-13",
+   "id": "A-18-06",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -19711,8 +19711,8 @@
    "tocado": "2026-10-28T08:49:57.671Z"
   },
   {
-   "id": "A-13-07",
-   "leccion": "A-13",
+   "id": "A-18-07",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -19893,8 +19893,8 @@
    "huella": "b8f95e0d9a448966"
   },
   {
-   "id": "A-13-08",
-   "leccion": "A-13",
+   "id": "A-18-08",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -20112,8 +20112,8 @@
    "huella": "1f55e7f1b400fcd6"
   },
   {
-   "id": "A-14-01",
-   "leccion": "A-14",
+   "id": "A-19-01",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -20627,8 +20627,8 @@
    "tocado": "2026-10-28T06:24:52.515Z"
   },
   {
-   "id": "A-14-02",
-   "leccion": "A-14",
+   "id": "A-19-02",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -20906,8 +20906,8 @@
    "tocado": "2026-10-28T08:49:56.623Z"
   },
   {
-   "id": "A-14-03",
-   "leccion": "A-14",
+   "id": "A-19-03",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -21245,8 +21245,8 @@
    "tocado": "2026-10-28T08:49:56.670Z"
   },
   {
-   "id": "A-14-04",
-   "leccion": "A-14",
+   "id": "A-19-04",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -21582,8 +21582,8 @@
    "tocado": "2026-10-28T08:49:56.715Z"
   },
   {
-   "id": "A-14-05",
-   "leccion": "A-14",
+   "id": "A-19-05",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -21890,8 +21890,8 @@
    "tocado": "2026-10-28T08:49:56.756Z"
   },
   {
-   "id": "A-14-06",
-   "leccion": "A-14",
+   "id": "A-19-06",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -22461,8 +22461,8 @@
    "tocado": "2026-10-28T08:49:56.810Z"
   },
   {
-   "id": "A-14-07",
-   "leccion": "A-14",
+   "id": "A-19-07",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -22896,8 +22896,8 @@
    "huella": "5f15fc5af4f1da71"
   },
   {
-   "id": "A-14-08",
-   "leccion": "A-14",
+   "id": "A-19-08",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -23686,8 +23686,8 @@
    "huella": "21b18cda09056597"
   },
   {
-   "id": "A-14-09",
-   "leccion": "A-14",
+   "id": "A-19-09",
+   "leccion": "A-19",
    "leccionNombre": "La modulación al relativo",
    "leccionRepertorio": [
     "53",
@@ -24995,8 +24995,8 @@
    }
   },
   {
-   "id": "A-13-09",
-   "leccion": "A-13",
+   "id": "A-18-09",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -25166,8 +25166,8 @@
    }
   },
   {
-   "id": "A-13-10",
-   "leccion": "A-13",
+   "id": "A-18-10",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
@@ -25410,8 +25410,8 @@
    }
   },
   {
-   "id": "A-13-11",
-   "leccion": "A-13",
+   "id": "A-18-11",
+   "leccion": "A-18",
    "leccionNombre": "La modulación al V",
    "leccionRepertorio": [
     "53",
