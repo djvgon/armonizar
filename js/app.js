@@ -732,7 +732,11 @@
     };
     const celdas = estado.respuestas.map((_, i) => una(i, 'funcion'));
     const celdas2 = estado.respuestas.map((_, i) => (esDobleFun(i) ? una(i, 'funcion2') : null));
-    estado.filaFunciones = { visible: true, editable: estado.modoFun === 'pedir' && !estado.corregido,
+    /* Ya comprobada, la casilla de función también se toca (Diego, 28/12/2026): como las de
+       fundamental y cifrado, reabre el ejercicio (decisión 126). Antes se quedaba fija, y con
+       la función en rojo había que tocar otra casilla para poder arreglarla. Solo se cierra
+       con la solución a la vista, que es lo que mira `reabrir`. */
+    estado.filaFunciones = { visible: true, editable: estado.modoFun === 'pedir' && !estado.mostrarSolucion,
       celdas, celdas2, dobles: estado.respuestas.map((_, i) => esDobleFun(i)) };
   }
 

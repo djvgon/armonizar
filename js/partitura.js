@@ -1242,7 +1242,7 @@ const Partitura = (() => {
           if (celda.clase) clases.push(celda.clase);
           if (activa && editable && estado.campo === campo) clases.push('activa');
           else if (activa && editable) clases.push('activa-nota');
-          if (celda.texto) clases.push('llena');
+          if (celda.texto || estado.corregido) clases.push('llena');     // corregida y vacía: borde liso, como siempre
           const fun = String(celda.texto || '').trim();
           /* Cada función, su tinta (decisión 130): T azul pizarra, S ciruela, D oro. El color
              va en la CLASE; el tono, en la hoja de estilo. La casilla se queda neutra y el
