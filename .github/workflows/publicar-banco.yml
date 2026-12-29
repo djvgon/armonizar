@@ -1,0 +1,53 @@
+# Publica solo lo que Diego envía desde el Configurador con «Actualizar ida y vuelta».
+# Mira cada cinco minutos si hay algo enviado; lo prueba como lo haría un alumno y, si sale bien, lo pone en banco.json.
+# Lo que no pasa no se publica: se apunta en banco-retenido.json y el Configurador dice por qué.
+# El programa que recoge y prueba está en djvgon/puente-de-mando, en armonizar/recoger-banco.mjs. No usa ninguna llave.
+name: Publicar el banco
+on:
+  schedule:
+    - cron: "2-57/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: publicar-banco
+jobs:
+  banco:
+    if: github.repository == 'djvgon/armonizar' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: armonizar
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: djvgon/puente-de-mando
+          path: puente
+          persist-credentials: false
+      - run: npm install -g --ignore-scripts playwright-core@1.63.0
+      - id: banco
+        run: node puente/armonizar/recoger-banco.mjs armonizar --aplicar
+        env:
+          NAVEGADOR_INSTALADO: chrome
+      - name: Subir a main
+        working-directory: armonizar
+        env:
+          ASUNTO: ${{ steps.banco.outputs.asunto }}
+        run: |
+          git add -- banco.json $(ls banco-retenido.json 2>/dev/null)
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "$ASUNTO"
+          git push origin HEAD:main
+      # Lo que sube este programa no hace que la web se rehaga sola: hay que pedirlo. Se pide mientras la web no coincida.
+      - name: Rehacer la web si no está al día
+        working-directory: armonizar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in banco.json banco-retenido.json; do
+            [ -f $f ] || continue
+            curl -fsS "https://djvgon.github.io/armonizar/$f?t=$(date +%s)" -o "$RUNNER_TEMP/web" && cmp -s $f "$RUNNER_TEMP/web" && continue
+            gh api -X POST repos/djvgon/armonizar/pages/builds && exit 0 || exit 1
+          done

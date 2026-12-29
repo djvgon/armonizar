@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Práctica armónica · Configurador</title>
-  <link rel="stylesheet" href="css/bravura.css?v=20261229-0922">
-  <link rel="stylesheet" href="css/estilo.css?v=20261229-0922">
+  <link rel="stylesheet" href="css/bravura.css?v=20261229-1115">
+  <link rel="stylesheet" href="css/estilo.css?v=20261229-1115">
 </head>
 <body class="configurador">
   <nav class="barra-app" aria-label="Secciones">
@@ -400,7 +400,7 @@
         <textarea id="ficha-direccion" rows="2" readonly spellcheck="false" placeholder="Aquí aparecerá la dirección de la ficha"></textarea>
         <!-- En qué tonos saldrá cada fragmento con ESTE enlace (decisión 102) -->
         <p class="ayuda" id="ficha-tonos-reparto" hidden></p>
-        <p class="ayuda solo-banco">Genera la dirección <b>desde el configurador publicado</b>, no desde el disco: las fichas necesitan leer <code>banco.json</code> del servidor. Si has cambiado el banco, acuérdate de descargarlo y subirlo a GitHub antes de repartir el enlace.</p>
+        <p class="ayuda solo-banco">Genera la dirección <b>desde el configurador publicado</b>, no desde el disco: las fichas necesitan leer <code>banco.json</code> del servidor. Si has cambiado el banco, espera a que esté publicado antes de repartir el enlace.</p>
       </div>
     </section>
 
@@ -412,7 +412,7 @@
          =================================================================== -->
     <section class="paso" id="paso-banco">
       <h2><span class="num">B</span> El banco de fragmentos</h2>
-      <p class="ayuda">El banco guarda los fragmentos ya analizados con sus <b>etiquetas</b> —lección, tonalidad, modo, alteraciones, número de notas, cifrados interválicos que usa el modelo, si modula y un nivel del 1 al 5—, que salen solas del análisis. Vive <b>en este navegador</b>: para que las fichas funcionen hay que descargarlo como <code>banco.json</code> y subirlo a GitHub junto a la aplicación.</p>
+      <p class="ayuda">El banco guarda los fragmentos ya analizados con sus <b>etiquetas</b> —lección, tonalidad, modo, alteraciones, número de notas, cifrados interválicos que usa el modelo, si modula y un nivel del 1 al 5—, que salen solas del análisis. Lo que cambias se queda <b>en este navegador</b> hasta que pulsas <b>«Actualizar ida y vuelta»</b>; ese botón envía tus cambios, que se prueban y se publican solos en unos minutos, y trae lo que en lo publicado es más nuevo. «Descargar banco.json» queda como copia de reserva. Para descartar tus cambios y volver a lo publicado, pulsa «Vaciar el banco» y recarga la página.</p>
 
       <!-- LOS MANDOS DEL BANCO, EN LA SECCIÓN DEL BANCO (decisión 233, Diego 2/10/2026).
            Estaban debajo de «A · Preparar una ficha», que es de lo que se hace cada semana;
@@ -432,8 +432,8 @@
       <p class="semaforo" id="banco-semaforo" data-estado="sin">
         <span class="luz" aria-hidden="true"></span>
         <span id="banco-semaforo-texto">Comprobando el banco publicado…</span>
-        <button type="button" id="btn-semaforo-igualar" class="primario" hidden>Igualar</button>
-        <button type="button" id="btn-semaforo-recomprobar" class="secundario">Volver a comprobar</button>
+        <a id="enlace-entrar-profesor" target="_blank" rel="noopener" hidden>Entrar en la vista de profesor</a>
+        <button type="button" id="btn-semaforo-actualizar" class="primario">Actualizar ida y vuelta</button>
       </p>
 
       <!-- El banco de este navegador y el publicado no coinciden (decisiones 77 y 78).
@@ -442,12 +442,12 @@
            aquí sin subir, o que hayas subido desde otro sitio—, así que ofrece las dos salidas
            y decide el profesor. -->
       <div id="banco-desfase" class="desfase" hidden>
-        <p><b id="banco-desfase-titulo">El banco de este navegador no coincide con el publicado.</b></p>
+        <p><b>Cambiados aquí y también en lo publicado</b></p>
         <ul id="banco-desfase-lista"></ul>
-        <p class="ayuda" id="banco-desfase-pista"></p>
+        <p class="ayuda">La página no puede saber cuál de los dos vale. Si es el tuyo, pulsa «Actualizar ida y vuelta» y te preguntará por ellos. Si es el publicado, quédate con él.</p>
         <p class="botonera-desfase">
-          <button type="button" id="btn-desfase-cargar">Cargar el banco publicado en GitHub</button>
-          <button type="button" id="btn-desfase-descargar">Descargar banco.json</button>
+          <button type="button" id="btn-desfase-cargar">Quedarme con lo publicado</button>
+          <button type="button" id="btn-desfase-descargar">Descargar una copia de lo mío</button>
           <button type="button" id="btn-desfase-cerrar">Ahora no</button>
         </p>
       </div>
@@ -810,22 +810,22 @@
   </dialog>
 
   <footer class="pie">
-    <p><span id="version">Versión 20261229-0922</span> · El borrador se guarda automáticamente en este navegador. <button id="btn-limpiar" type="button" class="enlace-texto">Empezar de cero</button></p>
+    <p><span id="version">Versión 20261229-1115</span> · El borrador se guarda automáticamente en este navegador. <button id="btn-limpiar" type="button" class="enlace-texto">Empezar de cero</button></p>
   </footer>
   </div>
 
-  <script src="js/qr.js?v=20261229-0922"></script>
-  <script src="js/teoria.js?v=20261229-0922"></script>
-  <script src="js/reglas.js?v=20261229-0922"></script>
-  <script src="js/ejercicios.js?v=20261229-0922"></script>
-  <script src="js/partitura.js?v=20261229-0922"></script>
-  <script src="js/musicxml.js?v=20261229-0922"></script>
-  <script src="js/musescore.js?v=20261229-0922"></script>
-  <script src="js/banco.js?v=20261229-0922"></script>
-  <script src="js/celulas.js?v=20261229-0922"></script>
-  <script src="js/cadenas.js?v=20261229-0922"></script>
-  <script src="js/realizacion.js?v=20261229-0922"></script>
-  <script src="js/tecnicas.js?v=20261229-0922"></script>
-  <script src="js/configurador.js?v=20261229-0922"></script>
+  <script src="js/qr.js?v=20261229-1115"></script>
+  <script src="js/teoria.js?v=20261229-1115"></script>
+  <script src="js/reglas.js?v=20261229-1115"></script>
+  <script src="js/ejercicios.js?v=20261229-1115"></script>
+  <script src="js/partitura.js?v=20261229-1115"></script>
+  <script src="js/musicxml.js?v=20261229-1115"></script>
+  <script src="js/musescore.js?v=20261229-1115"></script>
+  <script src="js/banco.js?v=20261229-1115"></script>
+  <script src="js/celulas.js?v=20261229-1115"></script>
+  <script src="js/cadenas.js?v=20261229-1115"></script>
+  <script src="js/realizacion.js?v=20261229-1115"></script>
+  <script src="js/tecnicas.js?v=20261229-1115"></script>
+  <script src="js/configurador.js?v=20261229-1115"></script>
 </body>
 </html>

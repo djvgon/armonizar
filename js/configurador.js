@@ -1267,7 +1267,7 @@
     /* Descargar no es publicar: hasta que el archivo esté en GitHub, los alumnos siguen
        viendo el banco anterior. El cartel de «sin publicar» tampoco se apaga aquí; se
        apaga solo cuando, al recargar, el publicado ya coincide. */
-    aviso('Descargado banco.json con ' + banco.length + ' fragmentos. Falta subirlo a GitHub: hasta entonces los alumnos siguen con el banco anterior.', 10000);
+    aviso('Descargado banco.json con ' + banco.length + ' fragmentos. Es una copia de reserva: para que tus cambios lleguen a los alumnos, pulsa «Actualizar ida y vuelta».', 10000);
   }
 
   function generarTodos() {
@@ -1777,11 +1777,13 @@
     const ahora = ahoraISO();
     banco.forEach(e => {
       if (!e || !e.id) return;
-      const f = firmaFragmento(e);
+      /* `entera` mira también lo que la firma no: el nivel, el título, la procedencia (29/12/2026).
+         En los sellos de antes no está, y entonces no se compara: sellaría todo con la fecha de hoy. */
+      const f = firmaFragmento(e), entera = Banco.huellaEntera(e);
       const b = base[e.id];
       if (b && !e.tocado && b.tocado) e.tocado = b.tocado;        // lo había y se perdió al reconstruir la entrada
-      if (!primeraVez && !estado.sinSellar && (!b || b.firma !== f)) e.tocado = ahora;
-      nuevo[e.id] = { firma: f, tocado: e.tocado || '' };
+      if (!primeraVez && !estado.sinSellar && (!b || b.firma !== f || (b.entera && b.entera !== entera))) e.tocado = ahora;
+      nuevo[e.id] = { firma: f, entera, tocado: e.tocado || '' };
     });
     estado.sellos = nuevo;
     try { localStorage.setItem(CLAVE_SELLOS, JSON.stringify(nuevo)); } catch (e) { /* sin sitio: se pierde la foto, no el banco */ }
@@ -2534,7 +2536,8 @@
     return true;
   }
 
-  function cargarDelBanco(e, modo) {
+  // Con `quieto` se queda la pantalla donde estaba: es para volver a cargar el que ya está abierto.
+  function cargarDelBanco(e, modo, quieto) {
     const parte = e[Banco.vozDeModo(modo)];
     if (!parte) { aviso('Ese fragmento no tiene esa voz escrita.'); return; }
     elegirModo(modo);
@@ -2585,6 +2588,7 @@
     pintarOrigenBanco();
     pintarRecorrido();
     guardarBorrador();
+    if (quieto) return;
     abrirFragmento();
     /* Se aterriza en la partitura, no en el título del plegable: lo que se viene a hacer
        al pulsar «Cargar» es mirar el fragmento, y si no está a la vista hay que bajar. */
@@ -2700,7 +2704,7 @@
     cargarDelBanco(nuevo, modoElegido());
     aviso('Rehecho ' + (nuevo.id || '') + ' con ' + rej.length + ' acordes'
       + ((nuevo.avisos && nuevo.avisos.length) ? ' · ' + nuevo.avisos.join('; ') : '')
-      + '. Acuérdate de descargar banco.json y subirlo a GitHub.', 9000);
+      + '. Para que llegue a los alumnos, pulsa «Actualizar ida y vuelta», en el banco.', 9000);
   }
 
   // Cartel del paso 4 que dice qué fragmento del banco se está revisando
@@ -3014,7 +3018,7 @@
       + (sueltas ? '. OJO: el bajo ya no tiene tantas notas como acordes traía la armonización escrita, '
         + 'así que se ha soltado: a partir de ahora las voces de en medio las pone el motor. '
         + 'Si quieres conservar la del compositor, vuelve a importar el fragmento del archivo' : '')
-      + '. Acuérdate de descargar banco.json y subirlo a GitHub.', 9000);
+      + '. Para que llegue a los alumnos, pulsa «Actualizar ida y vuelta», en el banco.', 9000);
   }
 
   /* Si el banco de este navegador está vacío y la página está publicada, se lee el
@@ -3055,9 +3059,7 @@
       else if (aqui[id] !== pub.firmas[id]) modificados.push(id);
     });
     Object.keys(pub.firmas).forEach(id => { if (!(id in aqui)) faltan.push(id); });
-    const d = { nuevos, modificados, faltan, sinPublicar: nuevos.length + modificados.length + faltan.length };
-    d.quien = quienVaDelante(d);
-    return d;
+    return { nuevos, modificados, faltan };
   }
 
   /* ---------- ¿Cuál de los dos es más reciente? (decisión 227) ----------
@@ -3074,37 +3076,6 @@
   }
   const soloDia = f => String(f || '').slice(0, 10);
 
-  /* De los que no coinciden, cuáles son más recientes aquí y cuáles allí. Y de los que están
-     en un solo sitio, si se tocaron DESPUÉS de generarse el banco publicado: uno que esté
-     solo aquí y sea posterior es un fragmento nuevo sin subir; uno anterior lo más probable
-     es que esté aquí porque esta copia viene de otra rama, o porque allí se borró. */
-  function quienVaDelante(d) {
-    const pub = estado.publicado;
-    const r = { aqui: [], publicado: [], mismoDia: [], sinFecha: [],
-                nuevosDespues: [], nuevosAntes: [], creadoPub: (pub && pub.creado) || '' };
-    if (!pub) return r;
-    const mio = {};
-    banco.forEach(e => { if (e && e.id) mio[e.id] = e; });
-    d.modificados.forEach(id => {
-      const c = comparaFechas(fechaDe(mio[id]), fechaDe(pub.porId[id]));
-      if (c === null) r.sinFecha.push(id);
-      else if (c > 0) r.aqui.push(id);
-      else if (c < 0) r.publicado.push(id);
-      else r.mismoDia.push(id);
-    });
-    /* Los que solo están aquí se miden contra la FECHA DEL ARCHIVO publicado, que es lo
-       único con lo que se les puede comparar. */
-    d.nuevos.forEach(id => {
-      const f = soloDia(fechaDe(mio[id]));
-      if (!f || !r.creadoPub) return;
-      (f > r.creadoPub ? r.nuevosDespues : r.nuevosAntes).push(id);
-    });
-    r.verdicto = r.aqui.length && r.publicado.length ? 'mezcla'
-      : r.aqui.length ? 'aqui'
-        : r.publicado.length ? 'publicado' : 'sin';
-    return r;
-  }
-
   /* La fecha, en castellano y corta: «1/10 a las 19:04» o «28/9». */
   function fechaCorta(f) {
     const s = String(f || '');
@@ -3120,33 +3091,208 @@
 
   const listaCorta = ids => ids.slice(0, 6).join(', ') + (ids.length > 6 ? ' y ' + (ids.length - 6) + ' más' : '');
 
-  /* ¿Quién va por delante? (decisión 79)
-     Cuando el PUBLICADO tiene fragmentos que aquí no están, lo más probable con diferencia
-     es que la copia de este navegador se haya quedado vieja: uno no borra fragmentos por
-     accidente, pero sí abre el configurador en un navegador que lleva semanas sin mirar.
-     Cuando los fragmentos de más están AQUÍ, es al revés. Y si solo cambia lo que dicen
-     algunos, no hay manera de saberlo y no se finge que sí. */
-  function direccionDesfase(d) {
-    if (d.faltan.length && !d.nuevos.length) return 'atrasado';   // al publicado le sobran: este navegador va detrás
-    if (d.nuevos.length && !d.faltan.length) return 'adelantado'; // aquí hay cosas que no están subidas
-    /* Y si el recuento no lo dice, lo dicen las FECHAS (decisión 227): cuando todos los que
-       no coinciden son más recientes del mismo lado, ya no hay incertidumbre que fingir. */
-    const q = d.quien || {};
-    if (q.verdicto === 'aqui') return 'adelantado';
-    if (q.verdicto === 'publicado') return 'atrasado';
-    return 'incierto';
+  /* ---------- De quién es cada diferencia (29/12/2026) ----------
+     Que un fragmento no coincida con el publicado no dice quién lo ha cambiado. Para saberlo se
+     apunta la huella de la última versión que fue IGUAL en los dos sitios: su base. Si lo de aquí
+     se ha movido de la base y lo publicado no, el cambio es del profesor y se puede enviar; al
+     revés, esta copia va por detrás y se puede traer; si se han movido los dos, se pregunta.
+     Sin base —un navegador que viene de antes de esto— deciden las fechas (decisión 227), y se
+     envía marcado «a ciegas», para que al publicar se mire con más cuidado. */
+  const CLAVE_BASE = 'armonizar.banco.base';
+  const leerBase = () => { try { return JSON.parse(localStorage.getItem(CLAVE_BASE) || '{}') || {}; } catch (e) { return {}; } };
+  const huellasPorId = lista => {
+    const m = {};
+    (lista || []).forEach(e => { if (e && e.id) m[e.id] = Banco.huellaEntera(e); });
+    return m;
+  };
+
+  /* Lo último que se ha enviado DESDE ESTE NAVEGADOR y no se ha visto publicado. Si después se deshace
+     aquí, hay que enviarlo otra vez, porque lo primero sigue en camino; y otro navegador, que nunca
+     lo tuvo, no debe creer que lo ha deshecho él. */
+  const CLAVE_MANDADO = 'armonizar.banco.mandado';
+  const leerMandado = () => { try { return JSON.parse(localStorage.getItem(CLAVE_MANDADO) || '{}') || {}; } catch (e) { return {}; } };
+  const guardarMandado = m => { try { localStorage.setItem(CLAVE_MANDADO, JSON.stringify(m)); } catch (e) { /* sin sitio */ } };
+
+  /* Se llama al leer lo publicado y al traerlo. */
+  function anotarBase() {
+    const base = leerBase(), aqui = huellasPorId(banco), pub = estado.publicado.huellas;
+    Object.keys(pub).forEach(id => { if (aqui[id] === pub[id]) base[id] = aqui[id]; });
+    Object.keys(base).forEach(id => { if (!(id in aqui) && !(id in pub)) delete base[id]; });
+    try { localStorage.setItem(CLAVE_BASE, JSON.stringify(base)); } catch (e) { /* sin sitio: deciden las fechas */ }
+    const mandado = leerMandado();
+    Object.keys(mandado).forEach(id => { if (mandado[id] === (pub[id] || '')) delete mandado[id]; });
+    guardarMandado(mandado);
   }
 
-  /* «2 más recientes aquí (A3-1-02, A4-11-09) · 1 más reciente publicado (A3-5-04)» */
-  function fraseRecientes(d) {
-    const q = d.quien || {};
-    const partes = [];
-    const con = (ids, uno, varios) => { if (ids.length) partes.push(ids.length + ' ' + (ids.length === 1 ? uno : varios) + ' (' + listaCorta(ids) + ')'); };
-    con(q.aqui, 'más reciente aquí', 'más recientes aquí');
-    con(q.publicado, 'más reciente publicado', 'más recientes publicados');
-    con(q.mismoDia, 'del mismo día, sin manera de saber cuál', 'del mismo día, sin manera de saber cuáles');
-    con(q.sinFecha, 'sin fecha con la que comparar', 'sin fecha con la que comparar');
-    return partes.join(' · ');
+  /* De cada fragmento que no coincide, qué hacer con él. Todo son identificadores. */
+  function repartoDelBanco() {
+    const r = { mios: [], quitados: [], pendientes: [], retenidos: [], detras: [], choques: [], aCiegas: [] };
+    const pub = estado.publicado, aqui = huellasPorId(banco), base = leerBase(), enviados = estado.enviados || {};
+    const mio = porIdDe(banco), mandado = leerMandado(), retenidos = estado.retenidos || {};
+    new Set(Object.keys(aqui).concat(Object.keys(pub.huellas), Object.keys(mandado))).forEach(id => {
+      const a = aqui[id] || '', p = pub.huellas[id] || '', b = base[id] || '', v = enviados[id];
+      if (a === p) {                                           // igual, salvo que se haya deshecho algo que ya iba en camino
+        if (banco.length && v && v.huella !== a && v.base === p && mandado[id] === v.huella) (a ? r.mios : r.quitados).push(id);
+        return;
+      }
+      if (!banco.length) { r.detras.push(id); return; }       // vaciar el banco no es pedir que se quiten todos
+      if (v && v.huella === a && v.base === p) {
+        const x = retenidos[id];
+        (x && x.huella === a && x.base === p ? r.retenidos : r.pendientes).push(id);
+        return;
+      }
+      if (b) {
+        if (a === b) r.detras.push(id);
+        else if (p === b) (a ? r.mios : r.quitados).push(id);
+        else r.choques.push(id);
+        return;
+      }
+      if (!a) { r.detras.push(id); return; }
+      if (!p) {                                               // solo está aquí, y nunca se vio publicado
+        const f = soloDia(fechaDe(mio[id]));
+        if (f && pub.creado && f < pub.creado) { r.choques.push(id); r.aCiegas.push(id); } else r.mios.push(id);
+        return;
+      }
+      const c = comparaFechas(fechaDe(mio[id]), fechaDe(pub.porId[id]));
+      if (c < 0) { r.detras.push(id); return; }
+      (c > 0 ? r.mios : r.choques).push(id);
+      r.aCiegas.push(id);
+    });
+    return r;
+  }
+  const porIdDe = lista => { const m = {}; lista.forEach(e => { if (e && e.id) m[e.id] = e; }); return m; };
+  const hayDiferencias = () => { const r = repartoDelBanco(); return Object.keys(r).some(k => r[k].length); };
+
+  /* Trae de lo publicado SOLO esos fragmentos, sin tocar los demás. El que está abierto en «El
+     fragmento en curso» se vuelve a cargar: si no, lo que se guardase iría sobre la copia vieja. */
+  function traerFragmentos(ids) {
+    const traer = new Set(ids), pub = estado.publicado.porId, copia = id => JSON.parse(JSON.stringify(pub[id]));
+    const habia = new Set(banco.map(e => e.id));
+    banco = banco.filter(e => !traer.has(e.id) || pub[e.id]).map(e => (traer.has(e.id) ? copia(e.id) : e))
+      .concat(ids.filter(id => !habia.has(id) && pub[id]).map(copia));
+    guardarBancoAdoptado();            // sus fechas son las suyas, no la de hoy (decisión 227)
+    anotarBase();
+    pintarBanco();
+    const b = estado.banco;
+    if (!b || !traer.has(b.entrada.id)) return;
+    const e = banco.find(x => x.id === b.entrada.id);
+    if (e) cargarDelBanco(e, e[b.voz] ? modoParaVoz(b.voz) : (e.bajo ? 'armonizar' : 'soprano'), true);
+    else { estado.banco = null; pintarOrigenBanco(); }
+  }
+  // El fragmento abierto, si tiene cambios sin guardar en el banco: ese ni se trae ni se envía.
+  const abiertoSinGuardar = () => (hayCambiosSinGuardar() ? estado.banco.entrada.id : '');
+  function traerChoques() {
+    const abierto = abiertoSinGuardar(), todos = repartoDelBanco().choques, ids = todos.filter(id => id !== abierto);
+    const queda = ids.length < todos.length ? 'Tienes abierto ' + abierto + ' con cambios sin guardar: no lo he traído, para no pisarlos.' : '';
+    if (!ids.length) { if (queda) aviso(queda, 9000); return; }
+    if (!confirm('Se sustituye lo que tienes aquí por lo publicado en: ' + listaCorta(ids) + '.\n\nLo que cambiaste aquí en ' + (ids.length === 1 ? 'ese fragmento' : 'esos fragmentos') + ' se pierde. ¿Seguir?')) return;
+    traerFragmentos(ids);
+    aviso('Traído lo publicado: ' + listaCorta(ids) + '. ' + queda, 8000);
+  }
+
+  /* ---------- Enviar los cambios para que se publiquen (29/12/2026) ----------
+     Diego: «¿no es posible modificar esto para no tener que estar subiendo una y otra vez el
+     banco.json a github? Es un verdadero tostón». Van a la base de datos del registro, con su
+     sesión de profesor, que es la misma de su vista: las dos páginas están en la misma web. Allí
+     esperan; el banco que leen los alumnos sigue siendo banco.json, y no cambia hasta que se
+     pasan las pruebas y se publica. */
+  const REGISTRO = '../puente-de-mando/';
+  let pieza = null;
+  async function registro() {
+    if (!pieza) {
+      const { crearPuente } = await import(new URL(REGISTRO + 'pieza/1.0.0/puente.js', location.href).href);
+      pieza = await crearPuente({ aplicacion: 'armonizar', version: 'configurador' });
+    }
+    return pieza;
+  }
+  const apuntarEnviados = lista => {
+    estado.enviados = Object.assign({}, estado.enviados);
+    lista.forEach(f => { estado.enviados[f.id] = { huella: f.contenido ? Banco.huellaEntera(f.contenido) : '', base: f.base || '', en: f.enviado_en || new Date().toISOString() }; });
+  };
+
+  // Lo enviado hasta ahora. Si no se puede saber, se queda lo que se supiera.
+  async function leerEnviados() {
+    try {
+      const p = await registro();
+      if (!p.estado.profesor) return;
+      const x = await p.pedir('rpc/banco_enviado', {});
+      if (x.fin === 'bien') apuntarEnviados(x.datos);
+    } catch (e) { console.warn('Enviados:', e); }
+  }
+
+  let envio = null;        // si un envío se corta, el siguiente intento igual lleva el mismo identificador
+  /* UN SOLO BOTÓN (Diego, 29/12/2026: «algo así como "Actualizar ida y vuelta"»): primero trae lo
+     que en lo publicado es más nuevo y después envía lo cambiado aquí, cada cosa a los fragmentos
+     que le tocan. Para traer no hace falta haber entrado. */
+  async function actualizarBanco() {
+    const b = $('#btn-semaforo-actualizar');
+    b.disabled = true; b.textContent = 'Actualizando…';
+    const dicho = [];
+    let bien = true;
+    try {
+      // Con lo publicado de ahora mismo, no con lo de cuando se abrió la página
+      if (!(await leerPublicado())) { bien = false; dicho.push('No se ha podido leer el banco publicado. No se ha enviado ni traído nada: prueba dentro de un momento.'); return; }
+      await leerEnviados();
+      const abierto = abiertoSinGuardar(), antes = repartoDelBanco().detras, traer = antes.filter(id => id !== abierto);
+      if (traer.length) { traerFragmentos(traer); dicho.push('Traído lo más nuevo: ' + listaCorta(traer) + '.'); }
+      const x = await enviarCambios();
+      if (x) { bien = x.bien; dicho.push(x.texto); }
+      if (abierto) dicho.push('Tienes abierto ' + abierto + ' con cambios sin guardar en el banco: '
+        + (traer.length < antes.length ? 'no he traído lo publicado, para no pisarlos.' : 'eso no se ha enviado.'));
+      if (!dicho.length) {
+        const r = repartoDelBanco();
+        dicho.push(r.retenidos.length ? 'No hay nada nuevo que enviar. Lo que no se ha publicado, y por qué, lo dice el semáforo.'
+          : r.pendientes.length ? 'Ya está enviado: falta que se publique.' : 'Todo está al día.');
+      }
+    } catch (e) {
+      console.warn('Actualizar:', e);
+      dicho.push('No se ha podido enviar. No se ha perdido nada: prueba dentro de un momento.');
+      bien = false;
+    } finally {
+      b.disabled = false; b.textContent = 'Actualizar ida y vuelta';
+      pintarSemaforo(); pintarDesfase();
+      aviso(dicho.join(' '), bien ? 9000 : 15000);
+    }
+  }
+
+  // Devuelve null si no había nada que enviar.
+  async function enviarCambios() {
+    const enlace = $('#enlace-entrar-profesor'), r = repartoDelBanco(), mal = texto => ({ bien: false, texto });
+    enlace.hidden = true;
+    if (!r.mios.length && !r.quitados.length && !r.choques.length) return null;
+    const p = await registro();
+    if (!p.estado.profesor) {
+      enlace.href = REGISTRO + 'profesor/';
+      enlace.hidden = false;
+      return mal('Para enviar tus cambios tienes que haber entrado como profesor. Pulsa «Entrar en la vista de profesor», entra allí, vuelve a esta pestaña y pulsa otra vez «Actualizar ida y vuelta».');
+    }
+    let ids = r.mios;
+    if (r.quitados.length && confirm('Has quitado de tu banco: ' + listaCorta(r.quitados)
+      + '.\n\nAceptar: se quitan también para los alumnos.\nCancelar: siguen publicados, y se envía lo demás.')) ids = ids.concat(r.quitados);
+    if (r.choques.length && confirm('Cambiados aquí y también en lo publicado: ' + listaCorta(r.choques)
+      + '.\n\nAceptar: envías los tuyos, que sustituirán a los publicados.\nCancelar: esos no se envían, y lo demás sí.')) ids = ids.concat(r.choques);
+    if (!ids.length) return { bien: true, texto: 'No se ha enviado nada.' };
+    const mio = porIdDe(banco);
+    const fragmentos = ids.map(id => ({ id, contenido: mio[id] || null, base: estado.publicado.huellas[id] || '', a_ciegas: r.aCiegas.includes(id) }));
+    const texto = JSON.stringify(fragmentos);
+    if (!envio || envio.texto !== texto) envio = { id: crypto.randomUUID(), texto };
+    const x = await p.pedir('rpc/enviar_banco', { p_id: envio.id, p_fragmentos: fragmentos });
+    if (x.fin === 'sin_sesion') return mal('Tu sesión de profesor se ha cerrado y no se ha enviado nada. Vuelve a entrar en la vista de profesor y prueba otra vez.');
+    if (x.fin === 'rechazo') return mal('La base de datos no lo ha admitido: ' + ((x.datos && x.datos.message) || 'sin explicación') + ' No se ha perdido nada.');
+    if (x.fin !== 'bien' || x.datos !== envio.id) return mal('No hay conexión con la base de datos y no consta que se haya enviado. No se ha perdido nada: prueba dentro de un momento.');
+    envio = null;
+    apuntarEnviados(JSON.parse(texto));
+    const mandado = leerMandado();
+    ids.forEach(id => { mandado[id] = estado.enviados[id].huella; });
+    guardarMandado(mandado);
+    return { bien: true, texto: 'Enviado: ' + listaCorta(ids) + '.' };
+  }
+
+  /* Mientras haya algo enviado sin publicar, se mira cada minuto: el semáforo se pone verde solo. */
+  let espera = null;
+  function esperarPublicacion(hay) {
+    if (hay && !espera) espera = setInterval(async () => { if (!document.hidden && await leerPublicado()) { pintarSemaforo(); pintarDesfase(); } }, 60000);
+    if (!hay && espera) { clearInterval(espera); espera = null; }
   }
 
   /* ---------- El semáforo del banco (decisión 85) ----------
@@ -3155,18 +3301,15 @@
      ¿es lo que ven los alumnos?». Callar puede querer decir «todo en orden» o «ni lo he
      mirado», y la diferencia importa. El semáforo está siempre y dice siempre algo.
        verde  = idénticos
-       ámbar  = aquí hay cambios que no están subidos
-       rojo   = esta copia va por detrás (subirla borraría fragmentos publicados)
+       ámbar  = hay algo por enviar, por publicar o por traer
+       rojo   = hay fragmentos cambiados aquí y también en lo publicado, o enviados que no han pasado las pruebas
        gris   = no hay con qué comparar (desde el disco, o sin banco publicado)
-     El botón «Igualar» hace lo que toca en cada caso, no siempre lo mismo. */
+     El botón trabaja fragmento a fragmento, y no pisa lo cambiado en el otro lado. */
   function pintarSemaforo() {
     const caja = $('#banco-semaforo');
     if (!caja) return;
     const txt = $('#banco-semaforo-texto');
-    const bIg = $('#btn-semaforo-igualar'), bRe = $('#btn-semaforo-recomprobar');
-    const d = comparaConPublicado();
-    bIg.hidden = true;
-    bRe.hidden = location.protocol === 'file:';
+    $('#btn-semaforo-actualizar').hidden = location.protocol === 'file:';
     if (!estado.publicado) {
       caja.dataset.estado = 'sin';
       txt.textContent = location.protocol === 'file:'
@@ -3177,68 +3320,28 @@
     }
     const pub = 'publicado: ' + estado.publicado.n + (estado.publicado.n === 1 ? ' fragmento' : ' fragmentos')
       + (estado.publicado.creado ? ' del ' + (fechaCorta(estado.publicado.creado) || estado.publicado.creado) : '');
-    if (!d || !d.sinPublicar) {
+    const r = repartoDelBanco();
+    esperarPublicacion(r.pendientes.length > 0);
+    const cuenta = ids => ids.length + (ids.length === 1 ? ' fragmento' : ' fragmentos') + ' (' + listaCorta(ids) + ')';
+    if (!r.mios.length && !r.quitados.length && !r.pendientes.length && !r.retenidos.length && !r.detras.length && !r.choques.length) {
       caja.dataset.estado = 'verde';
       txt.textContent = 'Al día: este navegador y lo que ven los alumnos son lo mismo (' + pub + ').';
       return;
     }
-    const dir = direccionDesfase(d);
-    const cuenta = n => n + (n === 1 ? ' fragmento' : ' fragmentos');
-    const uno = n => n === 1;
-    /* Lo primero que se dice ya no es QUÉ pasa, sino QUIÉN VA DELANTE: es la pregunta que se
-       hace uno delante del semáforo, y es la que decide cuál de los dos botones se pulsa
-       (decisión 227). */
-    const recientes = fraseRecientes(d);
-    const coletilla = recientes ? ' Fechas: ' + recientes + '.' : '';
-    if (dir === 'atrasado') {
-      caja.dataset.estado = 'rojo';
-      txt.textContent = 'Lo PUBLICADO va por delante: '
-        + (d.faltan.length ? 'aquí faltan ' + cuenta(d.faltan.length) + ' que sí están publicados. Tráelo' : 'tráelo')
-        + '; no subas lo de aquí (' + pub + ').' + coletilla;
-      bIg.textContent = 'Traer el banco publicado en GitHub';
-      bIg.hidden = false;
-      bIg.onclick = () => cargarPublicado();
-    } else if (dir === 'adelantado') {
-      caja.dataset.estado = 'ambar';
-      txt.textContent = 'Lo de AQUÍ va por delante: '
-        + (d.nuevos.length ? cuenta(d.nuevos.length) + ' sin subir. Descárgalo' : 'descárgalo')
-        + ' y súbelo; hasta entonces los alumnos ven el banco anterior (' + pub + ').' + coletilla;
-      bIg.textContent = 'Descargar banco.json para subirlo';
-      bIg.hidden = false;
-      bIg.onclick = () => descargarBanco();
-    } else if (d.quien && d.quien.verdicto === 'mezcla') {
-      /* Lo más delicado de todo: hay cambios recientes en los DOS sitios. Cualquiera de los
-         dos botones pisa trabajo bueno, así que aquí no se ofrece ninguno. */
-      caja.dataset.estado = 'rojo';
-      txt.textContent = 'CADA UNO VA POR DELANTE EN ALGO: ' + recientes
-        + '. Subir o traer pisaría lo bueno del otro lado; mira el detalle fragmento a fragmento (' + pub + ').';
-    } else {
-      caja.dataset.estado = 'ambar';
-      txt.textContent = 'No coinciden y no hay fechas que lo resuelvan: ' + (d.modificados.length
-        ? cuenta(d.modificados.length) + (uno(d.modificados.length) ? ' dice' : ' dicen') + ' cosas distintas aquí y en lo publicado'
-        : 'el contenido no es el mismo')
-        + (d.nuevos.length ? ', ' + cuenta(d.nuevos.length) + (uno(d.nuevos.length) ? ' solo está aquí' : ' solo están aquí') : '')
-        + (d.faltan.length ? ', ' + cuenta(d.faltan.length) + (uno(d.faltan.length) ? ' solo está publicado' : ' solo están publicados') : '')
-        + '. Mira el detalle en «El banco de fragmentos» (' + pub + ').' + coletilla;
-    }
-  }
-
-  /* Volver a comprobar sin recargar la página. Es el paso que faltaba: se descarga
-     banco.json, se sube a GitHub y el aviso seguía ahí, porque la foto de lo publicado
-     se tomaba una sola vez al arrancar. Con `?t=` se salta la caché, que es lo que hacía
-     que recargar tampoco sirviera hasta pasado un rato. */
-  async function recomprobarPublicado() {
-    const b = $('#btn-semaforo-recomprobar');
-    if (b) { b.disabled = true; b.textContent = 'Comprobando…'; }
-    const ok = await leerPublicado();
-    if (b) { b.disabled = false; b.textContent = 'Volver a comprobar'; }
-    pintarSemaforo();
-    pintarDesfase();
-    if (!ok) { aviso('No se ha podido leer el banco publicado.', 6000); return; }
-    const d = comparaConPublicado();
-    aviso(d && d.sinPublicar
-      ? 'Comprobado: sigue sin coincidir con lo publicado.'
-      : 'Comprobado: este navegador y el banco publicado son lo mismo.', 6000);
+    /* Desde el 29/12/2026 lo corregido aquí SE ENVÍA con un botón, fragmento a fragmento: ya no
+       se descarga y se sube el banco entero. Por eso el semáforo ya no pregunta cuál de los dos
+       bancos manda, sino qué hay que hacer con cada fragmento que no coincide. */
+    const frases = [];
+    if (r.mios.length) frases.push('Sin enviar, con cambios tuyos: ' + cuenta(r.mios) + '.');
+    if (r.quitados.length) frases.push('Sin enviar, quitados aquí: ' + cuenta(r.quitados) + '.');
+    if (r.pendientes.length) frases.push('Enviado, publicándose: ' + cuenta(r.pendientes) + '.'
+      + (r.pendientes.some(id => Date.now() - new Date(estado.enviados[id].en) > 3600000) ? ' Lleva más de una hora y no debería: díselo a Claude.' : ''));
+    if (r.retenidos.length) frases.push('Enviado, pero sin publicar porque hay que mirarlo: '
+      + r.retenidos.map(id => id + ' (' + estado.retenidos[id].motivo + ')').join('; ') + '. Corrígelo y vuelve a actualizar, o díselo a Claude.');
+    if (r.detras.length) frases.push('Más nuevo en lo publicado: ' + cuenta(r.detras) + '.');
+    if (r.choques.length) frases.push('Cambiado aquí y también en lo publicado: ' + cuenta(r.choques) + '; mira el recuadro de abajo.');
+    caja.dataset.estado = r.choques.length || r.retenidos.length ? 'rojo' : 'ambar';
+    txt.textContent = frases.join(' ');
   }
 
   function cargarPublicado() {
@@ -3246,71 +3349,26 @@
     if (!lista) { aviso('No hay banco publicado que cargar.'); return; }
     banco = lista.map(e => JSON.parse(JSON.stringify(e)));
     guardarBancoAdoptado();            // sus fechas son las suyas, no la de hoy (decisión 227)
+    anotarBase();
     pintarBanco();
     aviso('Cargado el banco publicado: ' + banco.length + ' fragmentos.', 6000);
   }
 
+  /* El recuadro solo sale cuando hay algo que DECIDIR: fragmentos cambiados aquí y también en lo
+     publicado. Lo demás lo resuelve el botón del semáforo sin pisar nada. */
   function pintarDesfase() {
     const caja = $('#banco-desfase');
     if (!caja) return;
-    const d = comparaConPublicado();
-    if (!d || !d.sinPublicar) { caja.hidden = true; return; }
-    if (caja.dataset.cerrado === '1') return;        // «Ahora no»: vuelve a salir al recargar
-    const dir = direccionDesfase(d);
-    const ul = $('#banco-desfase-lista');
+    const ids = estado.publicado ? repartoDelBanco().choques : [];
+    if (!ids.length || caja.dataset.cerrado === '1') { caja.hidden = true; return; }   // «Ahora no»: vuelve a salir al recargar
+    const ul = $('#banco-desfase-lista'), mio = porIdDe(banco);
     ul.innerHTML = '';
     const linea = txt => { const li = document.createElement('li'); li.textContent = txt; ul.appendChild(li); };
-    /* Del contenido distinto NO se dice «lo has cambiado tú»: puede ser que la copia de
-       aquí sea la vieja, y afirmarlo llevaba a subir precisamente la mala. */
-    /* Y ahora, antes que nada, CUÁL ES MÁS RECIENTE (decisión 227): no por el total, sino
-       fragmento a fragmento y con las dos fechas a la vista, que es lo que permite decidir
-       sin abrir los dos y compararlos a ojo. */
-    const q = d.quien || {};
-    const mio = {};
-    banco.forEach(e => { if (e && e.id) mio[e.id] = e; });
-    const pubDe = id => (estado.publicado.porId || {})[id];
-    const conFechas = ids => ids.slice(0, 8).map(id =>
-      id + ' (aquí ' + (fechaCorta(fechaDe(mio[id])) || 'sin fecha')
-        + ', publicado ' + (fechaCorta(fechaDe(pubDe(id))) || 'sin fecha') + ')').join('; ')
-      + (ids.length > 8 ? ' y ' + (ids.length - 8) + ' más' : '');
-    if (q.aqui && q.aqui.length) linea('MÁS RECIENTES AQUÍ — descárgalos y súbelos: ' + conFechas(q.aqui));
-    if (q.publicado && q.publicado.length) linea('MÁS RECIENTES PUBLICADOS — tráelos: ' + conFechas(q.publicado));
-    if (q.mismoDia && q.mismoDia.length) linea('Cambiados el mismo día en los dos sitios, sin manera de saber cuál es el bueno: ' + conFechas(q.mismoDia));
-    if (q.sinFecha && q.sinFecha.length) linea('Dicen cosas distintas y no hay fecha con la que compararlos: ' + listaCorta(q.sinFecha));
-    if (d.nuevos.length) linea('Solo están aquí, no en el publicado: ' + listaCorta(d.nuevos)
-      + (q.nuevosDespues && q.nuevosDespues.length ? ' — de ellos, ' + q.nuevosDespues.length + ' se tocaron DESPUÉS de generarse el banco publicado: son los que faltan por subir' : '')
-      + (q.nuevosAntes && q.nuevosAntes.length ? ' — y ' + q.nuevosAntes.length + ' son anteriores al banco publicado: o se borraron allí, o esta copia viene de otra rama' : ''));
-    if (d.faltan.length) linea('Están en el publicado y aquí no: ' + listaCorta(d.faltan));
-    linea('En total: ' + banco.length + ' fragmentos aquí y ' + estado.publicado.n + ' publicados'
-      + (estado.publicado.creado ? ', del ' + estado.publicado.creado : '') + '.');
-
-    const titulo = $('#banco-desfase-titulo'), pista = $('#banco-desfase-pista');
-    const bDesc = $('#btn-desfase-descargar'), bCarg = $('#btn-desfase-cargar');
-    bDesc.classList.toggle('primario', dir === 'adelantado');
-    bCarg.classList.toggle('primario', dir === 'atrasado');
-    caja.classList.toggle('peligro', dir === 'atrasado' || (d.quien && d.quien.verdicto === 'mezcla'));
-    if (dir === 'atrasado') {
-      titulo.textContent = 'Lo publicado va por delante: tráelo.';
-      pista.textContent = (d.faltan.length
-        ? 'El banco publicado tiene fragmentos que aquí no están, así que lo más seguro es que esta copia sea la vieja. '
-        : 'Los fragmentos que no coinciden se tocaron más tarde en el publicado que aquí. ')
-        + 'Carga el publicado. Ojo: si descargas y subes lo de aquí, pisarás lo bueno.';
-    } else if (dir === 'adelantado') {
-      titulo.textContent = 'Lo de aquí va por delante: descárgalo y súbelo.';
-      pista.textContent = (d.nuevos.length
-        ? 'Aquí hay fragmentos que no están publicados. '
-        : 'Los fragmentos que no coinciden se tocaron más tarde aquí que en el publicado. ')
-        + 'Descarga banco.json y súbelo a GitHub: hasta entonces los alumnos siguen viendo el banco anterior.';
-    } else if (q.verdicto === 'mezcla') {
-      titulo.textContent = 'Cada uno va por delante en algo: no subas ni traigas sin mirar.';
-      pista.textContent = 'Hay fragmentos más recientes aquí y otros más recientes en el publicado, así que cualquiera de los dos botones pisaría trabajo bueno. Lo seguro es traer el publicado, rehacer aquí los que estén más recientes en este navegador —los de la primera línea— y entonces descargar y subir.';
-    } else {
-      titulo.textContent = 'No coinciden, y las fechas no lo resuelven.';
-      pista.textContent = 'Alguno dice cosas distintas y sus fechas empatan o faltan, así que la aplicación no puede decidir por ti. Si lo que vale es lo de aquí, descárgalo y súbelo; si ya subiste tus cambios desde otro sitio, carga el publicado.';
-    }
+    const cuando = e => (e ? fechaCorta(fechaDe(e)) || 'sin fecha' : 'no está');
+    ids.slice(0, 12).forEach(id => linea(id + ': aquí, ' + cuando(mio[id]) + '; publicado, ' + cuando(estado.publicado.porId[id])));
+    if (ids.length > 12) linea('y ' + (ids.length - 12) + ' más');
     caja.hidden = false;
   }
-
 
   /* El banco publicado (decisión 77). Hasta ahora, si este navegador ya tenía un banco
      guardado, el publicado NI SE MIRABA: se subía una versión nueva a GitHub y el
@@ -3332,15 +3390,19 @@
       if (!lista.length) return false;
       const porId = {};
       lista.forEach(e => { if (e && e.id) porId[e.id] = e; });
-      estado.publicado = { firmas: firmasPorId(lista), n: lista.length, creado: datos.creado || '', lista, porId };
+      // Lo enviado que no ha pasado las pruebas, con su motivo: lo apunta el programa que publica
+      estado.retenidos = await fetch(base + 'banco-retenido.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(x => (x.ok ? x.json() : {})).catch(() => estado.retenidos || {});
+      estado.publicado = { firmas: firmasPorId(lista), huellas: huellasPorId(lista), n: lista.length, creado: datos.creado || '', lista, porId };
       estado.publicadoFallo = false;
+      anotarBase();
       return true;
     } catch (e) { return false; }   // no hay banco publicado todavía: no es un error
     finally { if (!estado.publicado) estado.publicadoFallo = true; }
   }
 
   async function bancoPublicado() {
-    $('#btn-semaforo-recomprobar').onclick = () => recomprobarPublicado();
+    $('#btn-semaforo-actualizar').onclick = () => actualizarBanco();
     if (location.protocol === 'file:') { pintarSemaforo(); return; }
     const ok = await leerPublicado();
     if (!ok) { pintarSemaforo(); return; }
@@ -3349,16 +3411,18 @@
       if (reintentarHash) reintentarHash(false);   // el enlace #id= esperaba a tener banco
       return;
     }
-    pintarSemaforo();
-    const d = comparaConPublicado();
-    if (d && !d.sinPublicar) return;                        // el mismo: nada que decir
-    pintarDesfase();
-    aviso('El banco de este navegador no coincide con el publicado. Baja a «El banco de fragmentos».', 12000);
     $('#btn-desfase-descargar').onclick = () => descargarBanco();
-    $('#btn-desfase-cargar').onclick = () => cargarPublicado();
+    $('#btn-desfase-cargar').onclick = () => traerChoques();
     $('#btn-desfase-cerrar').onclick = () => {
       const c = $('#banco-desfase'); c.dataset.cerrado = '1'; c.hidden = true;
     };
+    pintarSemaforo();
+    if (!hayDiferencias() && !Object.keys(leerMandado()).length) return;      // el mismo: nada que decir
+    await leerEnviados();                                   // lo ya enviado no es un olvido
+    pintarSemaforo();
+    pintarDesfase();
+    const r = repartoDelBanco();
+    if (r.mios.length || r.quitados.length || r.detras.length || r.choques.length) aviso('El banco de este navegador no coincide con el publicado. Baja a «El banco de fragmentos».', 12000);
   }
 
   /* Cuántos ejercicios tendrá la ficha, y cuántos compases (decisión 191). Con presupuesto
@@ -3534,7 +3598,7 @@
         + (d.faltan.length > 1 ? ' fragmentos que aquí no están (' : ' fragmento que aquí no está (')
         + listaCorta(d.faltan) + ').\n\nSi subes este archivo a GitHub, '
         + (d.faltan.length > 1 ? 'desaparecerán' : 'desaparecerá') + ' para los alumnos.'
-        + '\n\nSi lo que querías era ponerte al día, cancela y pulsa «Cargar el banco publicado en GitHub».'
+        + '\n\nSi lo que querías era ponerte al día, cancela y pulsa «Actualizar ida y vuelta».'
         + '\n\n¿Descargar de todas formas?';
       if (!confirm(msg)) return;
     }
@@ -3649,7 +3713,7 @@
       let n = 0;
       banco.forEach(e => { if (e.leccion === lec) { e.leccionRepertorio = cifras.slice(); e.leccionAcordes = acs.slice(); n++; } });
       guardarBanco(); pintarBanco();
-      aviso('Repertorio de ' + lec + ' actualizado en ' + n + ' fragmentos. Descarga el banco.json y vuelve a subirlo.', 7000);
+      aviso('Repertorio de ' + lec + ' actualizado en ' + n + ' fragmentos. Para que llegue a los alumnos, pulsa «Actualizar ida y vuelta».', 7000);
     });
     /* El atajo se escribe con la tecla de cada sistema: en el Mac, Option (⌥); en lo
        demás, Alt. Es la misma tecla para el navegador, pero no en el teclado. */
@@ -3736,11 +3800,11 @@
     /* Último recordatorio: al cerrar la pestaña con cambios sin subir (decisión 78). El
        navegador enseña su propio texto, no el nuestro; lo que importa es que pregunte. */
     window.addEventListener('beforeunload', ev => {
-      const d = comparaConPublicado();
-      if (!d || !d.sinPublicar) return;
-      /* Solo cuando hay algo AQUÍ que perder. Si esta copia es la que va por detrás, no hay
-         nada que salvar y preguntar en cada salida sería una lata (decisión 79). */
-      if (direccionDesfase(d) === 'atrasado') return;
+      /* Solo cuando hay algo AQUÍ que perder: lo ya enviado está a salvo, y si esta copia es la
+         que va por detrás no hay nada que salvar (decisión 79). */
+      if (!estado.publicado) return;
+      const r = repartoDelBanco();
+      if (!r.mios.length && !r.quitados.length && !r.choques.length) return;
       ev.preventDefault();
       ev.returnValue = '';
       return '';

@@ -1640,8 +1640,7 @@ const Banco = (() => {
   /* Dos pasadas distintas sobre el mismo texto (FNV-1a y la de Java), en hexadecimal: 16
      dígitos. No es criptografía —no hace falta: aquí nadie falsifica nada—, es detección de
      cambios, y para eso sobra. */
-  function huellaDe(e) {
-    const t = contenidoArmonico(e);
+  function huellaTexto(t) {
     let a = 0x811c9dc5, b = 0;
     for (let i = 0; i < t.length; i++) {
       const c = t.charCodeAt(i);
@@ -1651,6 +1650,13 @@ const Banco = (() => {
     }
     return ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-8);
   }
+  const huellaDe = e => huellaTexto(contenidoArmonico(e));
+  /* La huella de TODO el fragmento, procedencia, título y nivel incluidos, para saber si dos
+     copias son la misma. Solo queda fuera `tocado`, que es la hora del último cambio y no parte
+     de lo que ve nadie. Las claves van ordenadas: la base de datos las devuelve en otro orden. */
+  const enOrden = x => (Array.isArray(x) ? x.map(enOrden)
+    : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, enOrden(x[k])])) : x);
+  const huellaEntera = e => { const c = Object.assign({}, e); delete c.tocado; return huellaTexto(JSON.stringify(enOrden(c))); };
   const estaCerrada = e => !!(e && e.cerrado);
   function cerrar(e, fecha) {
     if (!e) return e;
@@ -1686,7 +1692,7 @@ const Banco = (() => {
     analizarVoz: analizar, companeraDe: companera,
     candidatas, rejillaAutomatica, enRejilla, conNotasReales, conTiempo, pulso, posicionDe, rehacerConRejilla,
     cifraDeLoEscrito, modeloDeLoEscrito,
-    huellaDe, estaCerrada, cerrar, abrir, huellaRota, rotas, cuentaCerradas,
+    huellaDe, huellaEntera, estaCerrada, cerrar, abrir, huellaRota, rotas, cuentaCerradas,
     leccionDeNombre, nombreDeLeccion, etiquetaLeccion, rotuloLeccion, temaDeLeccion,
     nombresDeLecciones, repertorioDeLeccion, LECCIONES, CODIGO_ANTIGUO, leccionCanonica,
     VARIANTES, varianteDe, modeloCabe, CUADERNOS, cuadernoDe };
