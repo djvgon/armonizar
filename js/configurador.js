@@ -1746,6 +1746,23 @@
   function leerBanco() {
     try { banco = Banco.leerArchivo(localStorage.getItem(CLAVE_BANCO) || '[]'); } catch (e) { banco = []; }
   }
+  /* Si lo guardado aquí era del índice anterior al 28/12/2026, `leerBanco` ya lo ha pasado al de
+     hoy: se guarda así, sin tomarlo por cambios del profesor, y se olvida lo apuntado con los
+     identificadores de antes, que hoy pueden ser de otro fragmento. */
+  function guardarIndiceNuevo() {
+    let guardado = null;
+    try { guardado = JSON.parse(localStorage.getItem(CLAVE_BANCO) || 'null'); } catch (e) { /* nada */ }
+    if (!guardado || guardado.version >= Banco.VERSION) return;
+    const mios = new Set(banco.map(e => e.id));
+    [CLAVE_BASE, CLAVE_MANDADO].forEach(clave => {
+      try {
+        const m = JSON.parse(localStorage.getItem(clave) || '{}') || {};
+        (guardado.fragmentos || []).forEach(e => { if (e && !mios.has(e.id)) delete m[e.id]; });
+        localStorage.setItem(clave, JSON.stringify(m));
+      } catch (e) { /* sin almacenamiento */ }
+    });
+    guardarBancoAdoptado();
+  }
   /* ---------- La fecha de cada fragmento (decisión 227) ----------
      Diego, 1/10/2026: «el configurador me avisa cuando los fragmentos en el banco y en la
      página son distintos, pero lo que de verdad necesito saber es cuáles son más recientes».
@@ -3650,6 +3667,7 @@
     montarContrapunto(estado.cpMarcas);
     leerBanco();
     leerSellos();          // la foto anterior, para fechar lo que cambie (decisión 227)
+    guardarIndiceNuevo();
     pintarBanco();
     revisarHuellas('al abrir el configurador');      // decisión 166: comprobar, no fiarse
     /* El filtro guardado se repone DESPUÉS de llenar los desplegables (el de lecciones

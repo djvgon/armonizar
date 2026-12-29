@@ -1396,7 +1396,7 @@ const Banco = (() => {
      pasa al índice de hoy al leerlo: el tema y el nombre de cada fragmento. Ni el tema ni el
      nombre entran en la huella, así que los cerrados siguen cerrados. */
   function alIndiceDeHoy(entradas) {
-    const mueve = e => cambioDeSitio(e.leccion);
+    const mueve = e => cambioDeSitio(e.leccion) && e.leccionNombre !== LECCIONES[e.leccion];
     const usados = new Set(entradas.filter(e => !mueve(e)).map(e => e.id));
     entradas.filter(mueve).forEach(e => {
       const antes = e.leccion, hoy = delIndiceAnterior(antes);
@@ -1577,7 +1577,8 @@ const Banco = (() => {
 
        · un enlace de ficha hecho desde entonces trae `indice: 2` (lo pone `codificar`, y
          `f.html` en los QR); sin esa marca, su código es del índice anterior;
-       · el archivo del banco, por su `version`;
+       · el archivo del banco, por su `version`; y si un fragmento lleva el nombre que hoy tiene
+         su tema, es de los de hoy diga lo que diga el archivo —lo guardó una pestaña abierta de antes—;
        · el nombre de una partitura, por la cifra del curso («A4-13»), que solo llevan las de
          antes.
 
