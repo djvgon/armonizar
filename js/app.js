@@ -3,7 +3,7 @@
    recoge las respuestas y corrige.
 
    Flujo:
-     1. Se lee la URL: #ej=<id> carga un ejercicio del corpus; #e=<texto>
+     1. Se lee la URL: #ej=<id> carga un ejercicio del corpus o del banco; #e=<texto>
         carga un ejercicio codificado (Ejercicios.codificar). Sin nada,
         el primero del corpus.
      2. Se dibuja la partitura (partitura.js) y dos paletas: el grado de la
@@ -72,7 +72,29 @@
 
   /* ---------- Carga ---------- */
 
-  function ejercicioDesdeURL() {
+  async function leerBanco() {
+    const base = location.href.split('#')[0].replace(/[^/]*$/, '');
+    const r = await fetch(base + 'banco.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('el archivo banco.json no está en el servidor');
+    return Banco.leerArchivo(await r.json());
+  }
+  const avisoSinBanco = e => aviso('No se ha podido leer el banco de ejercicios (banco.json): ' + e.message
+    + '. Si has abierto la página desde el disco, las fichas solo funcionan con la aplicación publicada.', 12000);
+
+  /* UN FRAGMENTO DEL BANCO POR SU ID (29/12/2026). La vista de profesor enlaza así cada
+     fragmento (#ej=A-10-04), y aquí solo se miraban los ejercicios de fábrica: avisaba de que
+     no existía y salía el primero. Se abre en el tipo de siempre cuando el enlace no dice
+     otro, bajo dado; si el fragmento solo tiene melodía, en soprano. Los que no están cerrados
+     siguen sin servirse (decisión 182). */
+  async function fragmentoDelBanco(id) {
+    const e = (await leerBanco()).find(x => x.id === id);
+    if (!e || !Banco.estaCerrada(e)) return null;
+    const ej = Banco.ejercicio(e, { modo: e.bajo ? 'armonizar' : 'soprano' }, 0);
+    ej.codigoLeccion = e.leccion;   // `ej.leccion` va en palabras; al registro llega el código, A-10
+    return ej;
+  }
+
+  async function ejercicioDesdeURL() {
     const h = location.hash.replace(/^#/, '');
     const params = new URLSearchParams(h);
     if (params.has('e')) {
@@ -88,11 +110,21 @@
       }
     }
     if (params.has('ej')) {
-      const ej = Ejercicios.porId(params.get('ej'));
-      if (ej) return ej;
+      const deFabrica = Ejercicios.porId(params.get('ej'));
+      if (deFabrica) return deFabrica;
+      try {
+        const ej = await fragmentoDelBanco(params.get('ej'));
+        if (ej) return ej;
+      } catch (e) { avisoSinBanco(e); return Ejercicios.CORPUS[0]; }
       aviso('No existe el ejercicio «' + params.get('ej') + '»; se muestra el primero.');
     }
     return Ejercicios.CORPUS[0];
+  }
+  /* Leer el banco tarda; si mientras tanto la dirección ha cambiado, vale la última. */
+  async function cargarDesdeURL() {
+    const h = location.hash;
+    const ej = await ejercicioDesdeURL();
+    if (location.hash === h) cargar(ej);
   }
 
   function cargar(ej) {
@@ -101,7 +133,7 @@
        este único ejercicio: cada uno, la suya. */
     if (!estado.ficha) {
       const suelto = { tipo: 'ejercicio', titulo: ej.coleccion || ej.titulo || '', modo: Ejercicios.modo(ej), n: 1 };
-      const cod = /^[A-Z][a-z]?-\d{1,2}/.exec(String(ej.leccion || ''));
+      const cod = /^[A-Z][a-z]?-\d{1,2}/.exec(String(ej.codigoLeccion || ej.leccion || ''));
       Registro.iniciarPractica(suelto);
       Puente.abrir(Object.assign({ repartida: trabajoEnLaDireccion(), lecciones: cod ? [cod[0]] : [],
         fragmentos: [ej.id || 'sin-nombre'] }, suelto));
@@ -2954,14 +2986,8 @@
       aviso('No se ha podido leer la ficha de la dirección.'); cargar(Ejercicios.CORPUS[0]); return;
     }
     let entradas = null;
-    const base = location.href.split('#')[0].replace(/[^/]*$/, '');
-    try {
-      const r = await fetch(base + 'banco.json', { cache: 'no-cache' });
-      if (!r.ok) throw new Error('el archivo banco.json no está en el servidor');
-      entradas = Banco.leerArchivo(await r.json());
-    } catch (e) {
-      aviso('No se ha podido leer el banco de ejercicios (banco.json): ' + e.message
-        + '. Si has abierto la página desde el disco, las fichas solo funcionan con la aplicación publicada.', 12000);
+    try { entradas = await leerBanco(); } catch (e) {
+      avisoSinBanco(e);
       cargar(Ejercicios.CORPUS[0]); return;
     }
     // ¿Dejó esta misma ficha a medias? Entonces se continúa en vez de empezar de cero
@@ -3286,9 +3312,9 @@
       b.textContent = 'Fundamentales y cifrados ' + (abierto ? '▴' : '▾');
       enfocarActiva();
     });
-    window.addEventListener('hashchange', () => { if (!estado.ficha) cargar(ejercicioDesdeURL()); });
+    window.addEventListener('hashchange', () => { if (!estado.ficha) cargarDesdeURL(); });
     if (inicial.has('f') && typeof Banco !== 'undefined') iniciarFicha(inicial.get('f'));
-    else cargar(ejercicioDesdeURL());
+    else cargarDesdeURL();
   });
 
 })();
