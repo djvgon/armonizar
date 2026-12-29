@@ -1464,7 +1464,9 @@ const Banco = (() => {
      vive solo aquí. Cambiar uno es cambiar esta línea; ni los fragmentos
      del banco ni los nombres de los archivos se enteran.
 
-     DEL 13 EN ADELANTE EL ORDEN ES EL QUE DIO DIEGO EL 28/12/2026 para 4.º, y ya no es
+     DEL 13 EN ADELANTE EL ORDEN ES EL QUE DIO DIEGO EL 28 Y EL 29/12/2026 para 4.º, con
+     las dominantes secundarias en tres temas —la del V, las de las subdominantes y las de
+     las mediantes; la del VII queda fuera porque no forma parte de la cadencia—, y ya no es
      el del libro impreso, donde la modulación al V es el tema 13 y la modulación al
      relativo el 14. Del 3 al 12 no cambia nada. Los códigos de antes se traducen con
      INDICE_ANTERIOR.
@@ -1483,14 +1485,16 @@ const Banco = (() => {
     'A-13': 'Repaso: V7 y VII7',
     'A-14': 'Serie de quintas',
     'A-15': 'Dominante secundaria del V',
-    'A-16': 'Las demás dominantes secundarias',
-    'A-17': 'Préstamos del homónimo',
-    'A-18': 'La modulación al V',
-    'A-19': 'La modulación al relativo',
-    'A-20': 'Modulación a los demás tonos',
-    'A-21': 'La sexta napolitana',
-    'A-22': 'Marchas progresivas (I)',
-    'A-23': 'Marchas progresivas (II)',
+    'A-16': 'Dominantes secundarias del II y del IV',
+    'A-17': 'Dominantes secundarias del VI y del III',
+    'A-18': 'Préstamos del homónimo',
+    'A-19': 'La modulación al V',
+    'A-20': 'La modulación al relativo',
+    'A-21': 'Modulación a los demás tonos cercanos (I)',
+    'A-22': 'Modulación a los demás tonos cercanos (II)',
+    'A-23': 'La sexta napolitana',
+    'A-24': 'Marchas progresivas (I)',
+    'A-25': 'Marchas progresivas (II)',
     /* La primera `Co-` (Diego, 15/10/2026: «el piloto va dentro de armonizar, como modo
        nuevo, con `Co-1` y su pestaña en el mismo cuaderno»). El TÍTULO lo propongo yo y
        está a falta de su visto bueno: es lo que verán los alumnos.
@@ -1569,10 +1573,11 @@ const Banco = (() => {
   const CODIGO_ANTIGUO = {
     'A3-1': 'A-5',  'A3-2': 'A-6',  'A3-3': 'A-7',  'A3-4': 'A-8',
     'A3-5': 'A-9',  'A3-6': 'A-10', 'A3-7': 'A-11', 'A3-8': 'A-12',
-    'A3-9': 'A-22', 'A4-10': 'A-18', 'A4-11': 'A-19'
+    'A3-9': 'A-24', 'A4-10': 'A-19', 'A4-11': 'A-20'
   };
-  /* EL ÍNDICE DE A4 CAMBIÓ EL 28/12/2026 y los códigos del 13 al 21 se volvieron a repartir:
-     «A-13» era la modulación al V y ahora es el repaso. El código solo no dice de cuál de los
+  /* EL ÍNDICE DE A4 CAMBIÓ EL 28/12/2026 y los códigos del 13 al 23 se volvieron a repartir
+     (el 18, los préstamos, se queda donde estaba): «A-13» era la modulación al V y ahora es el repaso. El código solo no
+     dice de cuál de los
      dos se trata, así que lo dice quien lo lleva:
 
        · un enlace de ficha hecho desde entonces trae `indice: 2` (lo pone `codificar`, y
@@ -1582,12 +1587,11 @@ const Banco = (() => {
        · el nombre de una partitura, por la cifra del curso («A4-13»), que solo llevan las de
          antes.
 
-     Las dos de modulación a otros tonos (15 y 16) se juntan en una, y la séptima disminuida
-     (20 y 21) va con el repaso y con la dominante secundaria. */
+     La séptima disminuida (20 y 21) va con el repaso y con la dominante secundaria. */
   const INDICE = 2;
   const INDICE_ANTERIOR = {
-    'A-13': 'A-18', 'A-14': 'A-19', 'A-15': 'A-20', 'A-16': 'A-20', 'A-17': 'A-15',
-    'A-18': 'A-17', 'A-19': 'A-21', 'A-20': 'A-13', 'A-21': 'A-15'
+    'A-13': 'A-19', 'A-14': 'A-20', 'A-15': 'A-21', 'A-16': 'A-22', 'A-17': 'A-15',
+    'A-19': 'A-23', 'A-20': 'A-13', 'A-21': 'A-15', 'A-22': 'A-24', 'A-23': 'A-25'
   };
   const cambioDeSitio = lec => Object.prototype.hasOwnProperty.call(INDICE_ANTERIOR, lec);
   // Un código escrito antes del 28/12/2026, llevado al de hoy. NO se puede aplicar dos veces.
@@ -1618,7 +1622,7 @@ const Banco = (() => {
 
      Y los nombres de antes se leen tirando el dígito del curso, porque **ya estaban
      numerados por el TEMA**: «A3-5. I, V y V7» es el tema 5, o sea A-5 (su código interno
-     era A3-1, que es otra cosa); «A4-13. Modulación al V» es el 13 de entonces, hoy A-18. Comprobado contra los
+     era A3-1, que es otra cosa); «A4-13. Modulación al V» es el 13 de entonces, hoy A-19. Comprobado contra los
      19 archivos de la carpeta «Fragmentos por lecciones». */
   function leccionDeNombre(nombre) {
     const m = /^\s*([A-Za-z]{1,3})\d*\s*-\s*(\d{1,2})/.exec(String(nombre || ''));
