@@ -2188,9 +2188,17 @@ svg.reja .hueco.activa { stroke: var(--acento); stroke-width: 3.4; }
 svg.reja .hueco.mal { stroke: var(--mal); stroke-width: 3.4; }
 
 /* ---------- La cuenta (`puente.js`) ----------
-   La barra y la puerta traen su propio aspecto, el mismo en todas las aplicaciones. Aquí solo
-   se colocan, y se esconde el ejercicio mientras no se sepa quién va a hacerlo. */
+   La barra y la puerta traen su propio aspecto. Aquí solo se colocan, y se esconde el ejercicio
+   mientras no se sepa quién va a hacerlo. Mientras todo va bien, la cuenta es un círculo que va
+   en la franja oscura, a la derecha (Diego, 29/12/2026); un aviso ocupa su propio sitio. */
 #puente-barra, #puente-puerta, #puente-aviso { max-width: 1068px; margin: 8px auto; padding: 0 16px; }
 #puente-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-family: var(--fuente-ui); }
 #puente-aviso p { margin: 0; }
+body.en-la-puerta .barra-app a { display: none; }
+body:not(.sin-entrar) #puente-puerta { margin-block: 0; }
+#puente-barra[data-forma="cuenta"] { position: absolute; top: 0; right: 20px; margin: 0; padding: 0;
+  height: 43px; display: flex; align-items: center; }
+.barra-app:has(a[hidden]) ~ #puente-barra[data-forma="cuenta"] { height: var(--alto-barra); }   /* la franja sin menú de las fichas */
+.barra-app:has(~ #puente-barra[data-forma="cuenta"]) { padding-right: 60px; }                  /* que el menú no se meta debajo */
+@media (max-width: 719px), (max-height: 559px) { #puente-barra[data-forma="cuenta"] { right: 10px; } .barra-app:has(~ #puente-barra[data-forma="cuenta"]) { padding-right: 46px; } }
 body.sin-entrar .cabecera, body.sin-entrar .envoltorio { display: none; }

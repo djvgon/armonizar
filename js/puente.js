@@ -27,6 +27,14 @@ window.Puente = (() => {
   // La misma web que Armonizar: djvgon.github.io/puente-de-mando. El número es la versión.
   const PIEZA = new URL('../puente-de-mando/pieza/1.0.0/puente.js', location.href).href;
   const ESPERA_MS = 8000;
+  const ASPECTO = { aspecto: 'armonizar' };   // los colores de la casa, y el nombre recogido en un círculo
+
+  /* Lo que ha cambiado, contado en la entrada de las fichas (Diego, 29/12/2026). Pasado ese día deja
+     de salir solo: no hay que tocar nada. */
+  const NOVEDAD = { hasta: '2027-01-17',
+    texto: 'tus fichas se guardan solas. Ya no hay que enviar nada.',
+    guia: 'sigue estos tres pasos:',
+    pasos: ['Tu correo', 'El código que te llega', 'La ficha'] };
 
   let puente = null;       // la pieza, o null si no ha cargado
   let abrirla = null;      // cómo se abre la pasada de ahora: en la práctica libre, al primer uso
@@ -75,8 +83,12 @@ window.Puente = (() => {
       recuadro('Ahora mismo no se puede entrar con tu cuenta: lo que practiques no se guarda.',
         'Volver a intentarlo', () => location.reload());
     } else {
-      puente.ponerBarra(caja('puente-barra'));
-      if (repartida()) await puente.ponerPuerta(caja('puente-puerta'));
+      puente.ponerBarra(caja('puente-barra'), ASPECTO);
+      if (repartida()) {
+        document.body.classList.add('en-la-puerta');      // sin menú, como dentro de la ficha
+        await puente.ponerPuerta(caja('puente-puerta'), { ...ASPECTO, novedad: NOVEDAD });
+        document.body.classList.remove('en-la-puerta');
+      }
       puente.alCambiar(haCambiado);
       puente.alCambiar(refrescar);
     }
