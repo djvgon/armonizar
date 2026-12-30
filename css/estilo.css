@@ -470,17 +470,33 @@ svg.partitura .grado-cifra { font-family: Georgia, "Times New Roman", serif; fon
 /* ===== La pantalla final de la ficha (Diego, 12/12/2026) ===== */
 /* SIN BARRAS DE COLOR (Diego, 12/12/2026): la caja del resumen ya traía una barra negra a
    la izquierda y esta otra morada dentro, una dentro de otra. Le resultaban ruido, y lleva
-   razón: el dragón ya es la marca de este bloque. Queda el fondo tenue y nada más. */
-.dragon-caja { display: flex; align-items: center; gap: 14px; background: var(--acento-suave);
+   razón: el dibujo ya es la marca de este bloque. Queda el fondo tenue y nada más. */
+.final-caja { display: flex; align-items: center; gap: 14px; background: var(--acento-suave);
   border: 0; border-radius: var(--radio-caja); padding: 10px 18px 10px 12px; margin: 2px 0 18px; }
-.dragon-caja img { width: 76px; height: 76px; flex: none; }
-.dragon-dice { margin: 0; font-size: 1.14rem; line-height: 1.4; }
-/* EL DRAGÓN COMO CAPITULAR (Diego, 12/12/2026): más grande, y a su derecha los tres
+.final-dibujo svg { width: 76px; height: 76px; flex: none; }
+.final-dice { margin: 0; font-size: 1.14rem; line-height: 1.4; }
+/* EL DIBUJO COMO CAPITULAR (Diego, 12/12/2026): más grande, y a su derecha los tres
    renglones de la cabecera —su leyenda, la lección y las tonalidades—. */
-.dragon-caja.con-cabeza { align-items: flex-start; gap: 18px; padding: 14px 18px 16px 14px; }
-.dragon-caja.con-cabeza img { width: 124px; height: 124px; }
-.dragon-caja .cuerpo { min-width: 0; flex: 1 1 auto; }
-.dragon-caja .cuerpo h2.lec { margin-top: 14px; }
+.final-caja.con-cabeza { align-items: flex-start; gap: 18px; padding: 14px 18px 16px 14px; }
+.final-caja.con-cabeza .final-dibujo svg { width: 124px; height: 124px; }
+.final-caja .cuerpo { min-width: 0; flex: 1 1 auto; }
+.final-caja .cuerpo h2.lec { margin-top: 14px; }
+/* El dibujo del final (Diego, 30/12/2026): un segundo en total, y quieto para quien pide menos
+   movimiento en su aparato */
+.final-dibujo { flex: none; color: var(--acento); }
+.final-dibujo svg { display: block; fill: currentColor; }
+.final-dibujo rect, .final-dibujo path, .final-dibujo text { transform-box: fill-box; }
+.final-dibujo .letra { font: italic 700 19px Georgia, "Times New Roman", serif; }
+.final-dibujo .traza { transform-origin: left; animation: traza .45s cubic-bezier(.45,0,.4,1) both; }
+.final-dibujo .baja { transform-origin: top; animation: baja .16s .43s ease-out both; }
+.final-dibujo .dos { animation-duration: .2s; animation-delay: .56s; }
+.final-dibujo .posa { animation: posa .26s .74s ease-out both; }
+.final-dibujo .golpe { transform-origin: center; animation: golpe .26s .74s ease-out both; }
+@keyframes traza { from { transform: scaleX(0); } }
+@keyframes baja { from { transform: scaleY(0); } }
+@keyframes posa { from { opacity: 0; transform: translateY(-5px); } }
+@keyframes golpe { from { opacity: 0; transform: scale(1.45); } }
+@media (prefers-reduced-motion: reduce) { .final-dibujo * { animation: none !important; } }
 /* El resumen de la ficha, sin la barra lateral del cuadro de resultados de un ejercicio */
 .resultado.resumen { border-left: 0; padding-left: 20px; }
 h2.lec { font-size: 1.1rem; font-weight: normal; margin: 0; }
@@ -534,10 +550,10 @@ h3.res { font-size: 1.02rem; font-weight: normal; margin: 20px 0 2px; }
 .porque-variante { color: var(--tinta-suave); }
 .porque-espera { color: var(--tinta-suave); }
 @media (max-width: 719px) {
-  .dragon-caja img { width: 60px; height: 60px; }
-  .dragon-caja.con-cabeza { gap: 12px; padding: 12px 12px 14px 10px; }
-  .dragon-caja.con-cabeza img { width: 84px; height: 84px; }
-  .dragon-dice { font-size: 1.02rem; }
+  .final-dibujo svg { width: 60px; height: 60px; }
+  .final-caja.con-cabeza { gap: 12px; padding: 12px 12px 14px 10px; }
+  .final-caja.con-cabeza .final-dibujo svg { width: 84px; height: 84px; }
+  .final-dice { font-size: 1.02rem; }
   .ac { font-size: 1.1rem; }
   .ac .c { font-size: .68em; }
 }

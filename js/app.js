@@ -2435,7 +2435,7 @@
        recuento de cada ejercicio en rojo y verde. Diego lo llamó ruido y tiene razón: lo
        único accionable es en cuáles falló. Queda la tonalidad y un punto de color. */
     const prim = f.lista[0] || {};
-    /* EL DRAG\u00d3N, ARRIBA (Diego, 12/12/2026). Es lo primero que el alumno ha venido a saber
+    /* EL DIBUJO FINAL, ARRIBA (Diego, 12/12/2026). Es lo primero que el alumno ha venido a saber
        \u2014si repite o si ya puede enviarla\u2014, as\u00ed que abre el resumen. Antes quedaba detr\u00e1s de
        la lista y de las f\u00f3rmulas, y hab\u00eda que bajar a buscarlo. El r\u00f3tulo de la lecci\u00f3n
        sirve para el titulillo de la lista Y para la banda de arriba, que dec\u00eda \u00abFicha\u00bb. */
@@ -2443,8 +2443,8 @@
     if (dat) Puente.terminar(dat.r);
     const rot = (prim.leccion ? prim.leccion : 'Ficha')
       + (prim.leccionNombre ? ' \u00b7 ' + prim.leccionNombre : '');
-    /* La cabecera entera —leyenda del dragón, lección y tonalidades— va a la derecha del
-       dragón, que hace de capitular. «Resultados», al principio del renglón y en pequeño
+    /* La cabecera entera —leyenda, lección y tonalidades— va a la derecha del
+       dibujo final, que hace de capitular. «Resultados», al principio del renglón y en pequeño
        (Diego, 12/12/2026): la frase de arriba —«Has terminado la ficha. Este es el
        resultado de cada ejercicio»— decía lo mismo con doce palabras más. */
     let cabeza = '<h2 class="lec">' + rot + '</h2><ul class="lista-ficha"><li class="rotulo">Resultados</li>';
@@ -2455,8 +2455,8 @@
         + Teoria.nombreCorto(e.tonalidad) + '</li>';
     });
     cabeza += '</ul>';
-    // Sin listón configurado no hay dragón, y la cabecera va sola
-    let html = (dat ? bloqueDragon(dat.nota, dat.liston, dat.superada, dat.falta, cabeza) : '') || cabeza;
+    // Sin listón configurado no hay dibujo, y la cabecera va sola
+    let html = (dat ? bloqueFinal(dat.nota, dat.liston, dat.superada, dat.falta, cabeza) : '') || cabeza;
     html += bloqueInforme(dat);
     html += '<div class="botonera botonera-resultado"><button type="button" id="btn-ficha-otra" class="primario">'
       + 'Otra ficha como esta</button></div>';
@@ -2810,50 +2810,76 @@
     }, 2000);
   }
 
-  /* EL DRAGÓN (Diego, 12/12/2026). Lo que el alumno ha venido a saber es si repite o si
-     ya puede enviarla, y hasta ahora tenía que deducirlo de la nota. El dragón lo dice sin
-     cifras: engorda conforme se acerca al listón y revienta al superarlo. La distancia solo
-     se escribe cuando es corta —«te falta 0,4» anima; «te faltan 3,5» es otra manera de
-     decir cuánto vales—. Sin listón configurado no sale nada. */
-  /* LA LEYENDA, UNA POR ESTADO (Diego, 12/12/2026). La de antes —«Repite la ficha: salen
-     fragmentos distintos»— era la misma para los tres estados flacos, no se entendía y
-     sonaba rara en castellano. Ahora cada estado dice en qué punto está la realización
-     respecto del dragón que la tiene sujeta con la pezuña, y si falta poco se añade cuánto.
-     Los textos son de Diego. */
-  /* SIN METÁFORA (Diego, 12/12/2026). Las leyendas de las garras no se entendían —se lo
-     dijo una compañera de primaria—, y mientras no tengamos la estampa del dragón con la
-     carpeta bajo la pezuña no hay imagen que las sostenga. Vuelven a hablar de lo único
-     que el alumno necesita saber: si ha superado la ficha o no. */
-  const DICE_DRAGON = [
-    /* Sin pronombres (Diego, 12/12/2026): el alumno puede leer solo este renglón, y «ya casi
-       la superas» no tiene a qué referirse. Se nombra la ficha en los tres. */
-    'Todavía no has superado la ficha.',
-    'Vas mejorando, pero aún no superas la ficha.',
-    'Ya casi superas la ficha.'
-  ];
-  /* EL DRAGÓN, COMO CAPITULAR (Diego, 12/12/2026: «un poco más grande, sirviendo como letra
-     capital o encabezado de su leyenda y de los dos siguientes renglones —los resultados y
-     la lección—; en cierta manera, ese es el dragón»). Lo que va a su derecha se le pasa
-     en `dentro`: la leyenda y, en la ficha, el rótulo de la lección y las tonalidades. */
-  function bloqueDragon(nota, liston, superada, falta, dentro) {
+  /* EL FINAL DE LA FICHA (Diego, 30/12/2026). Lo que el alumno ha venido a saber es si repite
+     o si ya la ha superado. Desde el 12/12/2026 lo decía un dragón que engordaba hasta el
+     mínimo y reventaba al superarlo; se ve al terminar CADA ficha y a Diego le pareció infantil.
+     Ahora lo dice un pentagrama que avanza hacia la doble barra, con signos de verdad:
+       · lejos:     «Da Capo», encima y acabando sobre la doble barra;
+       · mejorando: «accel.», debajo;
+       · casi:      un acento hacia la mitad y la coma de respiración donde se para;
+       · superada:  la doble barra, el calderón y «sfz» debajo. Sin acorde: sería siempre el mismo.
+     Se dibuja en un segundo y no suena. Es un SVG: no descarga nada, así que sale también sin
+     conexión. La distancia al mínimo solo se escribe cuando es corta —«te falta 0,4» anima; «te
+     faltan 3,5» es otra manera de decir cuánto vales—. Sin listón configurado no sale nada.
+     Los signos son los de Bravura (fuentes/LICENCIA-Bravura-OFL.txt), para un espacio de 10. */
+  const SIGNOS = {
+    acento: "M13.04-4.20C13.56-4.32 13.56-4.60 13.56-4.92C13.56-5.24 13.56-5.48 13.04-5.64L1.04-9.72C0.88-9.76 0.72-9.80 0.68-9.80C0.32-9.80 0.20-9.56 0.08-9.24C0.04-9.08 0-8.96 0-8.84C0-8.64 0.12-8.44 0.56-8.28C0.56-8.28 9.20-5.36 9.60-5.20C9.80-5.16 9.88-5.04 9.88-4.92C9.88-4.80 9.80-4.72 9.56-4.64C9.12-4.52 0.56-1.60 0.56-1.60C0.12-1.40 0-1.20 0-1C0-0.88 0.04-0.76 0.08-0.64C0.20-0.36 0.36-0.04 0.64-0.04C0.68-0.04 0.76-0.04 0.80-0.08",
+    calderon: "M12.08-8.84C20.60-8.84 22.32-2.52 22.72-1C22.76-0.88 22.76-0.76 22.80-0.72C23.08-0.16 23.24 0.12 23.64 0.12C24 0.12 24.20-0.04 24.20-0.44C24.20-0.56 24.20-0.68 24.16-0.84C21.68-13.08 13.32-13.16 12.16-13.16C10.88-13.16 2.60-13.08 0.16-0.84C0.12-0.68 0.12-0.52 0.12-0.40C0.12 0 0.32 0.12 0.64 0.12C1 0.12 1.20-0.16 1.44-0.72C1.48-0.76 1.52-0.92 1.56-1.08C2.04-2.72 3.84-8.84 12.08-8.84M14.32-2.08C14.32-3.24 13.32-4.24 12.12-4.24C10.96-4.24 9.96-3.24 9.96-2.08C9.96-0.88 10.96 0.12 12.12 0.12C13.32 0.12 14.32-0.88 14.32-2.08",
+    sfz: "M10.04-10.56C9.60-10.56 9.40-10.36 9.40-9.92C9.40-9.52 9.60-9.32 10-9.32L12.32-9.32C12.56-9.32 12.64-9.32 12.64-9.16C12.64-9.08 12.60-8.96 12.56-8.76L10.04 0C8.92 3.92 8.20 5.20 6.60 5.20C6.08 5.20 5.88 5.04 5.88 4.84C5.88 4.52 6.24 4.72 6.84 4.32C7.32 4 7.64 3.48 7.64 2.84C7.64 1.80 6.92 1.20 5.84 1.20C4.64 1.20 3.76 2.16 3.76 3.40C3.76 5.16 5.08 6.08 6.76 6.08C9.80 6.08 11.68 4.04 13.88-0.48C15.04-2.92 15.92-5.40 16.88-8.80L16.92-8.84C16.92-8.96 17.24-9.32 17.44-9.32L20.04-9.32C20.48-9.32 20.68-9.52 20.68-9.96C20.68-10.36 20.48-10.56 20.08-10.56L17.68-10.56C17.40-10.56 17.28-10.56 17.28-10.76C17.28-10.88 17.32-11 17.36-11.24C18.16-14.72 19.04-16.84 21.04-16.84C21.36-16.84 21.68-16.76 21.68-16.52C21.68-16.28 21.48-16.32 21.04-16.12C20.52-15.88 20.20-15.32 20.20-14.60C20.20-13.48 21-12.92 22-12.92C23.04-12.92 23.96-13.60 23.96-15.08C23.96-16.56 23.04-17.76 20.52-17.76C16.64-17.76 14.48-15 13.16-11.16C12.96-10.56 12.92-10.56 12.36-10.56M5.88-10.92C3.52-10.92 1.88-9.72 1.88-7.60C1.88-6.20 2.64-5.44 4.04-4.48C5.20-3.68 5.56-3.16 5.56-2.36C5.56-1.48 4.80-0.56 3.52-0.56C2.52-0.56 1.84-0.88 1.84-1.16C1.84-1.36 2.08-1.28 2.52-1.56C2.88-1.80 3.08-2.20 3.08-2.72C3.08-3.52 2.40-4.04 1.64-4.04C0.68-4.04 0-3.24 0-2.16C0-0.84 1.36 0.40 3.48 0.40C6.08 0.40 8.08-1 8.08-3.32C8.08-4.44 7.68-5.28 6.12-6.44C4.68-7.52 4.20-7.96 4.20-8.72C4.20-9.36 4.68-10.04 5.92-10.04C6.60-10.04 7.16-9.88 7.16-9.60C7.16-9.44 6.96-9.44 6.68-9.24C6.44-9.04 6.28-8.72 6.28-8.28C6.28-7.48 6.88-7 7.68-7C8.64-7 9.16-7.76 9.16-8.52C9.16-10 7.92-10.92 5.88-10.92M28.80-10.72C28.48-10.72 28.28-10.60 27.84-10.48C27.40-10.36 26.76-10.28 26.20-10.28C23.80-10.28 22.64-10.64 22.16-10.64C21.76-10.64 21.56-10.48 21.44-10.12L20.48-7.32C20.40-7.08 20.36-6.88 20.36-6.72C20.36-6.44 20.56-6.32 20.80-6.32C21.08-6.32 21.24-6.56 21.40-6.92L21.80-7.76C21.92-8 22-8.24 22.24-8.24C22.40-8.24 23.08-8.12 24.24-8.12C24.96-8.12 25.52-8.40 25.76-8.40C25.92-8.40 25.04-7.52 25-7.48L18.84-1.24C18.52-0.92 18.36-0.76 18.36-0.44C18.36-0.16 18.56 0.04 18.88 0.04C19.24 0.04 19.48-0.28 19.68-0.44C20-0.68 20.32-0.84 20.64-0.84C21.76-0.84 22.56 0.40 24.52 0.40C26.76 0.40 27.80-1.20 27.80-2.84C27.80-4.08 27.08-4.60 26.36-4.60C25.64-4.60 25.04-4.04 25.04-3.20C25.04-2.44 25.56-2 26.12-2C26.52-2 26.64-2.20 26.76-2.20C26.84-2.20 26.88-2.16 26.88-2.08C26.88-2 26.80-1.84 26.72-1.68C26.56-1.40 26.28-1.24 25.92-1.24C24.72-1.24 24.36-2.64 22.80-2.64C22.28-2.64 22.04-2.40 21.92-2.40C21.92-2.40 22.20-2.88 22.40-3.08L28.80-9.40C29.12-9.72 29.32-9.96 29.32-10.28C29.32-10.56 29.08-10.72 28.80-10.72",
+    coma: "M2.88-10.04C1.16-10.04 0.04-8.92 0.04-7.52C0.04-6.16 0.96-5.28 2.28-5.28C3.28-5.28 3.40-4.44 3.40-4.44C3.44-4.28 3.48-4.16 3.48-4C3.48-3.44 3.20-2.92 2.84-2.44C2.16-1.56 1.12-0.96 1.04-0.88C0.88-0.80 0.72-0.72 0.72-0.48L0.76-0.44C0.80-0.16 0.92-0.08 1.04-0.08C2.36-0.08 4.40-1.84 5.04-2.84C5.84-4.08 6.08-5.48 6.08-6.64L6.08-6.92C6.08-8.80 4.72-10.04 2.88-10.04"
+  };
+  const RECORRIDO = { lejos: .33, mejor: .6, casi: .86 };
+  function dibujoFinal(estado) {
+    const W = 124, H = 124, e = 12, x0 = 8, fin = 103, alto = 4 * e, y = 34, k = e / 10, g = 1.6;
+    const caja = (x, yy, w, h, c) => `<rect x="${x}" y="${yy}" width="${w}" height="${h}" class="${c}"/>`;
+    const lineas = (a, b, c) => [0, 1, 2, 3, 4].map((i) => caja(a, y + i * e - g / 2, b - a, g, c)).join("");
+    const signo = (n, x, yy, c = "", s = k) => `<g transform="translate(${x} ${yy}) scale(${s})"><path class="${c}" d="${SIGNOS[n]}"/></g>`;
+    const letra = (t, yy, x = x0, ancla = "start") => `<text class="posa letra" x="${x}" y="${yy}" text-anchor="${ancla}">${t}</text>`;
+    const grueso = e * .5, fino = 2, xf = fin - grueso - e * .42 - fino, c = (xf + fin) / 2;
+    const barras = (a, b) => caja(xf, y - g / 2, fino, alto + g, a) + caja(fin - grueso, y - g / 2, grueso, alto + g, b);
+    let s;
+    if (estado === "superada") {
+      s = lineas(x0, fin, "traza") + barras("baja uno", "baja dos");
+      s += signo("calderon", c - 12.15 * k, y - 9, "posa") + signo("sfz", c - 14.6 * 1.05, y + alto + 27, "golpe", 1.05);
+    } else {
+      const hasta = x0 + (fin - x0) * RECORRIDO[estado];
+      s = `<g opacity=".2">${lineas(hasta, fin, "")}${barras("", "")}</g>` + lineas(x0, hasta, "traza");
+      if (estado === "casi") s += signo("acento", (x0 + fin) / 2 - 6.8 * 1.4, y - 7, "posa", 1.4) + signo("coma", hasta - 6, y - 5, "posa", 1.7);
+      if (estado === "mejor") s += letra("accel.", y + alto + 22);
+      if (estado === "lejos") s += letra("Da Capo", y - 8, fin, "end");
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${s}</svg>`;
+  }
+
+  /* SIN METÁFORA NI PRONOMBRES (Diego, 12/12/2026): el alumno puede leer solo este renglón, y
+     «ya casi la superas» no tiene a qué referirse. Se nombra la ficha en los tres. */
+  const DICE_FINAL = {
+    lejos: 'Todavía no has superado la ficha.',
+    mejor: 'Vas mejorando, pero aún no superas la ficha.',
+    casi: 'Ya casi superas la ficha.'
+  };
+  /* COMO CAPITULAR (Diego, 12/12/2026): el dibujo a la izquierda y, a su derecha, la leyenda y
+     lo que se le pasa en `dentro` —en la ficha, el rótulo de la lección y las tonalidades—. */
+  function bloqueFinal(nota, liston, superada, falta, dentro) {
     if (liston === null || nota === null) return '';
-    let img, dice;
-    if (superada) { img = 4; dice = '<b>\u00a1Ficha superada!</b>'; }
+    let estadoFinal, dice;
+    if (superada) { estadoFinal = 'superada'; dice = '<b>¡Ficha superada!</b>'; }
     else {
       const p = Math.max(0, Math.min(1, nota / liston));
-      img = p < 0.55 ? 1 : (p < 0.85 ? 2 : 3);
-      dice = DICE_DRAGON[img - 1];
-      if (img >= 2 && falta !== null && falta <= 1) {
-        dice += ' \u00a1Te falta solo <b>' + String(falta).replace('.', ',') + '</b>!';
+      estadoFinal = p < 0.55 ? 'lejos' : (p < 0.85 ? 'mejor' : 'casi');
+      dice = DICE_FINAL[estadoFinal];
+      // En dos renglones, para que se lea mejor (Diego, 30/12/2026)
+      if (estadoFinal !== 'lejos' && falta !== null && falta <= 1) {
+        dice += '<br>¡Te falta solo <b>' + String(falta).replace('.', ',') + '</b>!';
       }
     }
-    return '<div class="dragon-caja' + (dentro ? ' con-cabeza' : '') + '">'
-      + '<img src="img/dragon-' + img + '.png" alt="" width="76" height="76">'
-      + '<div class="cuerpo"><p class="dragon-dice">' + dice + '</p>' + (dentro || '') + '</div></div>';
+    return '<div class="final-caja' + (dentro ? ' con-cabeza' : '') + '">'
+      + '<div class="final-dibujo">' + dibujoFinal(estadoFinal) + '</div>'
+      + '<div class="cuerpo"><p class="final-dice">' + dice + '</p>' + (dentro || '') + '</div></div>';
   }
 
   /* Los datos del informe se calculan UNA sola vez por práctica terminada: en la ficha los
-     necesitan el dragón, que ahora abre el resumen, y el resto del informe, que va detrás de
+     necesitan el dibujo final, que abre el resumen, y el resto del informe, que va detrás de
      la lista de ejercicios. Quien ya los tiene se los pasa a bloqueInforme. */
   function datosInforme() {
     Registro.cerrarEjercicio();
@@ -2873,9 +2899,9 @@
     const r = d.r, liston = d.liston, nota = d.nota, superada = d.superada, falta = d.falta;
     const fallos = Registro.formulasFalladas(2);
     let h = '<div class="informe">';
-    /* Si los datos vienen dados, el dragón ya lo ha puesto quien llama —el resumen de la
+    /* Si los datos vienen dados, el dibujo ya lo ha puesto quien llama —el resumen de la
        ficha, que lo saca arriba del todo—; en un ejercicio suelto lo pone aquí el informe. */
-    if (!datos) h += bloqueDragon(nota, liston, superada, falta);
+    if (!datos) h += bloqueFinal(nota, liston, superada, falta);
     /* EL ORDEN DEL INFORME (Diego, 12/12/2026). Antes abría con la nota, a 1,6 rem, y lo
        que había que repasar iba debajo. Los metaanálisis de retroalimentación formativa
        —Butler 1988, Koenka y otras 2019— coinciden en que la cifra puesta delante y en
