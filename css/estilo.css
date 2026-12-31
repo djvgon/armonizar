@@ -724,7 +724,9 @@ svg.partitura .numero-acorde[role="button"]:hover text { fill: #fff; }
   .ficha svg { width: 20px; height: 20px; }
   .ficha-romano { min-width: 28px; font-size: .8rem; padding: 0 5px; }
   .realizacion-barra { padding: 6px 8px; gap: 6px 10px; font-size: .8rem; margin-bottom: 6px; }
-  .realizacion-barra .control-sonido { gap: 6px; }
+  /* Los botones de escuchar y el instrumento, en los renglones que hagan falta: en uno solo no
+     caben en un teléfono y ensanchaban la página entera (Diego, 31/12/2026). */
+  .realizacion-barra .control-sonido { gap: 6px; flex-wrap: wrap; }
   /* EN EL MÓVIL, LOS DOS EN FILA Y EN ICONOS (Diego, 9/10/2026): el piano —lo que toca la
      aplicación con el instrumento elegido— y los auriculares —la grabación de la obra—. Los
      dos juntos miden 85 px, menos que los 150 del botón de texto que había, así que la barra
@@ -2202,3 +2204,10 @@ body:not(.sin-entrar) #puente-puerta { margin-block: 0; }
 .barra-app:has(~ #puente-barra[data-forma="cuenta"]) { padding-right: 60px; }                  /* que el menú no se meta debajo */
 @media (max-width: 719px), (max-height: 559px) { #puente-barra[data-forma="cuenta"] { right: 10px; } .barra-app:has(~ #puente-barra[data-forma="cuenta"]) { padding-right: 46px; } }
 body.sin-entrar .cabecera, body.sin-entrar .envoltorio { display: none; }
+
+/* El iPhone amplía la página al tocar un campo con letra de menos de 16 px, y ampliada se queda:
+   lo de la derecha acaba fuera de la pantalla (Diego, 31/12/2026). Va al final para mandar sobre
+   el tamaño que cada campo tuviera antes. */
+@media (max-width: 719px) {
+  select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { font-size: 16px !important; }
+}
