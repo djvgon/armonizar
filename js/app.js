@@ -3027,7 +3027,7 @@
         + ' ya lo habías comprobado: tu primer intento se conserva.', 9000);
       return;
     }
-    const lista = Banco.elegir(entradas, filtro);
+    const lista = Banco.elegir(entradas, filtro, await Puente.vistos(Ejercicios.modo(filtro)));
     if (!lista.length) {
       /* Al alumno solo se le sirven fragmentos CERRADOS (decisión 182). Si la ficha se
          queda vacía, casi siempre es eso: los que cumplen el filtro están aún sin revisar. */

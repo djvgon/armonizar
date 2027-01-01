@@ -17,7 +17,8 @@
          → una entrada con sus etiquetas, o null si el fragmento no sirve
      Banco.nivel(entrada, modo)       → nivel 1-5 ajustado al tipo de ejercicio
      Banco.filtrar(entradas, filtro)  → las que cumplen el filtro
-     Banco.elegir(entradas, filtro)   → N al azar de las que cumplen
+     Banco.elegir(entradas, filtro, vistos) → N de las que cumplen: las que el alumno tiene
+                                        menos vistas; sin saberlo, al azar
      Banco.ejercicio(entrada, filtro) → un ejercicio listo para la página del alumno
      Banco.codificar(filtro) / Banco.decodificar(texto)   → para el #f= de la URL
      Banco.MODOS                      → los cuatro tipos, con su nombre
@@ -934,6 +935,20 @@ const Banco = (() => {
      fragmentos hasta llegar al mínimo sin pasarse del máximo —el que no quepa se salta y se
      prueba con el siguiente—, y `n` queda como tope de ejercicios. Sin `compases`, se hace
      lo de siempre: los N primeros. */
+  /* QUE NO HAGAN SIEMPRE LOS MISMOS (Diego, 1/1/2027). `vistos` es lo que ESTE alumno ha
+     trabajado ya: { id: { mismo, otro } }, con la última vez en este tipo de ejercicio y la
+     última en otro (en milisegundos; falta la que no haya). Van delante los que no ha visto;
+     después, los que solo ha visto en otro tipo de ejercicio, que son repetidos «a medias»
+     —quien analizó un bajo no reconoce por eso su melodía—; y al final los ya hechos en este.
+     En cada montón, primero el que vio hace más tiempo. La lista llega barajada y el orden
+     respeta los empates, así que entre iguales sigue decidiendo el azar. */
+  function ponerDelanteLoMenosVisto(lista, vistos) {
+    const de = e => (Object.prototype.hasOwnProperty.call(vistos, e.id) && vistos[e.id]) || {};
+    const monton = v => (v.mismo ? 2 : v.otro ? 1 : 0);
+    const cuando = v => v.mismo || v.otro || 0;
+    lista.sort((a, b) => monton(de(a)) - monton(de(b)) || cuando(de(a)) - cuando(de(b)));
+  }
+
   /* AL ALUMNO, SOLO FRAGMENTOS CERRADOS (decisión 182, Diego 29/9/2026: «los fragmentos que
      se muestren a los alumnos para la práctica han de ser solo de los que están cerrados,
      para tener la tranquilidad de que los alumnos no se encontrarán con fragmentos
@@ -942,13 +957,14 @@ const Banco = (() => {
      aquí, en el sorteo, y no en el filtro de la ficha: así vale para todos los enlaces ya
      repartidos, sin que haya que volver a generarlos, y ningún enlace puede saltárselo.
      El configurador sigue viéndolo todo: allí se filtra con `filtrar`, no con `elegir`. */
-  function elegir(entradas, filtro) {
+  function elegir(entradas, filtro, vistos) {
     filtro = Object.assign({}, filtro || {}, { cerrado: 'si' });
     const lista = filtrar(entradas, filtro).slice();
     for (let i = lista.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [lista[i], lista[j]] = [lista[j], lista[i]];
     }
+    if (vistos) ponerDelanteLoMenosVisto(lista, vistos);
     const f = filtro || {};
     const meta = Array.isArray(f.compases) && f.compases.length === 2 ? f.compases : null;
     // Sin presupuesto de compases (enlaces viejos), manda el tope de ejercicios de siempre

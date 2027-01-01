@@ -8,7 +8,7 @@
    Tres reglas:
      · LA PRÁCTICA NO SE ESTROPEA NUNCA. Si la pieza no carga o falla, se practica igual,
        sin guardar y diciéndolo. Ninguna función de aquí lanza un error ni hace esperar,
-       salvo `preparar`, que tiene un tope.
+       salvo `preparar` y `vistos`, que tienen un tope.
      · NUNCA UN NOMBRE NI UN CORREO. La actividad viaja con el código de cada alumno, y
        quién es lo sabe solo la base de datos.
      · POR DÓNDE VA LA FICHA LO GUARDA ARMONIZAR (`armonizar.ficha`), no la pieza. Aquí solo
@@ -19,6 +19,7 @@
      Puente.abrir({ … })                    · empieza una pasada
      Puente.retomar(id, { … })              · tras recargar; false si no se puede seguir
      Puente.foto / suceso / terminar        · cada Comprobar, cada ayuda o escucha, el final
+     await Puente.vistos(modo)              · qué fragmentos ha trabajado ya; null si no se sabe
      Puente.liston()                        · el mínimo del alumno; null si no tiene o no se sabe
    ===================================================================== */
 
@@ -27,6 +28,10 @@ window.Puente = (() => {
   // La misma web que Armonizar: djvgon.github.io/puente-de-mando. El número es la versión.
   const PIEZA = new URL('../puente-de-mando/pieza/1.0.0/puente.js', location.href).href;
   const ESPERA_MS = 8000;
+  const ESPERA_VISTOS_MS = 2500;
+  /* Lo de antes no cuenta como visto: al reordenar los temas de A4, hasta esa tarde, varios
+     nombres pasaron a ser de otra música (A-14-01, por ejemplo). */
+  const NOMBRES_DESDE = '2026-12-29T17:00:00Z';
   const ASPECTO = { aspecto: 'armonizar' };   // los colores de la casa, y el nombre recogido en un círculo
 
   /* Lo que ha cambiado, contado en la entrada de las fichas (Diego, 29/12/2026). Pasado ese día deja
@@ -186,13 +191,48 @@ window.Puente = (() => {
     return true;
   }
 
+  /* QUÉ FRAGMENTOS HA TRABAJADO YA, para que la ficha no le dé siempre los mismos (Diego,
+     1/1/2027): { id: { mismo, otro } }, la última vez en este tipo de ejercicio y en otro.
+     Cuenta lo que llegó a comprobar, no lo que solo le tocó. null si no hay alumno, si no
+     contesta a tiempo o si falla: entonces se sortea, como siempre. */
+  async function vistos(modo) {
+    if (!puente || !puente.estado.alumno) return null;
+    try {
+      return await Promise.race([pedirVistos(Envio.nombreDeModo(modo)), new Promise(f => setTimeout(f, ESPERA_VISTOS_MS, null))]);
+    } catch (e) { console.error('Puente:', e); return null; }
+  }
+  async function pedirVistos(modo) {
+    let suyas = '';
+    /* Al alumno solo le llega lo suyo. Al profesor que también practica le llega lo de todos,
+       y hay que quedarse con lo que es de él. */
+    if (puente.estado.profesor) {
+      const r = await puente.pedir('rpc/nombres_de_mis_alumnos', {});
+      const yo = r.fin === 'bien' && r.datos.filter(x => x.nombre === puente.estado.nombre);
+      if (!yo || yo.length !== 1) return null;
+      suyas = '&codigo=eq.' + yo[0].codigo;
+    }
+    const pasadas = await puente.leer('pasadas?select=modo,empezada_en,registros(fragmento)&aplicacion=eq.armonizar'
+      + '&registros.tipo=eq.foto&registros.intento=eq.1&empezada_en=gte.' + NOMBRES_DESDE + suyas + '&order=empezada_en.desc&limit=1000');
+    if (!pasadas) return null;
+    const v = Object.create(null);
+    pasadas.forEach(p => {
+      const cual = p.modo === modo ? 'mismo' : 'otro', t = Date.parse(p.empezada_en);
+      p.registros.forEach(({ fragmento }) => {
+        if (!fragmento) return;
+        const x = v[fragmento] || (v[fragmento] = {});
+        x[cual] = Math.max(x[cual] || 0, t);
+      });
+    });
+    return v;
+  }
+
   function suceso(tipo, datos) {
     if (!deAhora()) return;
     pasada.suceso(tipo, { ejercicio, segundos: segundos(), datos: datos || {} });
   }
 
   return {
-    preparar, abrir, retomar, suceso,
+    preparar, abrir, retomar, vistos, suceso,
     id: () => (pasada && pasada.id) || null,
     guardada: () => !!(pasada && pasada.id),
 
